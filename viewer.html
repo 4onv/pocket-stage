@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket Stage • Build review</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.4 system-ui;margin:0;background:#f4f3ee;color:#1a2529}
+main{max-width:1360px;margin:auto;padding:22px 4vw}header,nav,section,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{border-bottom:1px solid #cbd1cd;padding-bottom:15px}strong{font:900 24px system-ui;letter-spacing:-1px}strong:before{content:'◩';color:#177350;margin-right:8px}
+small,b,.tag{font:bold 13px monospace}header small{margin-left:auto}
+h1{font:750 clamp(26px,4vw,46px)/1.1 system-ui;letter-spacing:-.045em;margin:18px 0}
+button,select{background:#fffefa;border:1px solid #bdc8c1;border-radius:7px;font:600 14px system-ui;padding:10px 14px;cursor:pointer;color:inherit}
+button:hover{border-color:#111}button.active{background:#193631;color:white}section{display:grid;grid-template-columns:1fr 360px;align-items:start;margin-top:16px}
+article{background:#142226;border-radius:14px;padding:15px;color:#fcf8eb}
+#screen{position:relative;margin:auto}img{width:100%;display:block}
+i{position:absolute;outline:2px solid #32efa5;background:#0be69222}i.bad{outline:3px solid #ff583f;background:#ff593522}i:hover{background:#ffd73166}article small{color:#afcfc2}
+.row{margin-bottom:14px;justify-content:space-between}label{font:14px system-ui}select{max-width:60%;color:#21312a}
+aside{background:#fffefa;padding:20px;border:1px solid #d9ded6;border-radius:14px;max-height:72vh;overflow:auto}h2{font-size:23px;margin:0}
+.tag{color:#085a3d;background:#c2f0df;display:inline-block;padding:6px 9px;border-radius:5px;margin:10px 0}.warn{background:#ffeabf;color:#754102}.fail{background:#ffdbd4;color:#962610}
+p{margin:7px 0 16px;font-size:14px;color:#46534e}li{font:13px/1.5 monospace;list-style:none;padding:9px 0;border-top:1px solid #dededb;overflow-wrap:anywhere}ul{padding:0}footer{padding:12px 0;color:#56635b;font-size:13px}
+@media(max-width:840px){section{grid-template-columns:1fr}nav{gap:6px}button{padding:8px}header small{margin:0}}
+</style>
+<main><header><strong>Pocket Stage</strong><small id="spec"></small><button id="download">Save findings ↓</button></header>
+<h1></h1><nav></nav>
+<section><article><div class="row"><select aria-label="Captured moment"></select><small id="dim"></small><label><input type="checkbox" checked> Targets</label></div>
+<div id="screen"><img alt="Game capture"><div id="overlay"></div></div></article>
+<aside><h2></h2><div id="summary"></div><p id="help"></p><ul></ul><button id="next">Next screen →</button></aside></section>
+<footer>Review covers the captured moments. The 40 px target guide is a design heuristic. Check canvas controls, sound and real touch hardware manually.</footer>
+</main><script>
+const report=/*REPORT*/null;
+const $=q=>document.querySelector(q);
+let profile=0,moment=0;
+function render(){
+ const data=report.results[profile],shot=data.shots[moment];
+ $('h1').textContent=report.game;
+ $('#spec').textContent=report.count+' files  /  '+(report.bytes/1024).toFixed(1)+' KB unpacked';
+ $('nav').replaceChildren(...report.results.map((r,i)=>{
+  const b=document.createElement('button');b.className=i===profile?'active':'';
+  b.textContent=r.name+'  '+(r.errors.length?'×':r.notes.length?'•':'✓');
+  b.onclick=()=>{profile=i;moment=Math.min(moment,r.shots.length-1);render()};return b;
+ }));
+ $('select').replaceChildren(...data.shots.map((s,i)=>new Option(s.label,i,false,i===moment)));
+ $('#dim').textContent=data.width+' × '+data.height;
+ $('img').src='data:image/png;base64,'+shot.image;
+ $('#screen').style.maxWidth='min(100%, '+(61*data.width/data.height)+'vh)';
+ $('#overlay').replaceChildren(...shot.targets.map(t=>{
+  const box=document.createElement('i');
+  box.title=t.name+' '+t.w+' × '+t.h;box.className=t.flags.length?'bad':'';
+  Object.assign(box.style,{left:t.x/data.width*100+'%',top:t.y/data.height*100+'%',width:t.w/data.width*100+'%',height:t.h/data.height*100+'%'});return box;
+ }));
+ $('h2').textContent=data.name;
+ $('#summary').textContent=data.errors.length+' errors  /  '+data.notes.length+' to review';
+ $('#summary').className='tag '+(data.errors.length?'fail':data.notes.length?'warn':'');
+ $('#help').textContent=shot.targets.length+' active controls and '+shot.canvas+' canvas surfaces in this view. '+(data.notes.length?'Red outlines mark controls to review.':'No target warnings recorded.');
+ $('ul').replaceChildren(...[...data.errors,...data.notes].map(note=>{const li=document.createElement('li');li.textContent=note;return li}));
+}
+$('select').onchange=e=>{moment=+e.target.value;render()};
+$('input').onchange=e=>$('#overlay').hidden=!e.target.checked;
+$('#next').onclick=()=>$('nav').children[(profile+1)%report.results.length].click();
+$('#download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,(k,v)=>k==='image'?undefined:v,2)],{type:'application/json'}));a.download='findings.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+if(report)render();
+</script></html>

@@ -1,0 +1,1 @@
+[{"click":"#tip","expect":".suggest","label":"Hint"},{"click":".suggest","expect":"#undo:enabled","label":"First hop"}]

@@ -1,0 +1,1 @@
+[{"click":"[data-dir=right]","expect":"#next","label":"First rescue"},{"click":"#next","label":"New board"}]

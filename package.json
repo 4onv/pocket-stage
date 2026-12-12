@@ -1,0 +1,8 @@
+{
+  "name":"pocket-stage",
+  "version":"1.0.0",
+  "private":true,
+  "description":"Offline, screenshot-driven release checks for browser games",
+  "scripts":{"demo":"node stage.cjs demo --out example","test":"node test.cjs"},
+  "dependencies":{"jszip":"3.10.1","playwright":"1.62.1"}
+}

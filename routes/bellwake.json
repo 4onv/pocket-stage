@@ -1,0 +1,1 @@
+[{"click":"#go","wait":1050,"expect":"#pause","label":"First dive"},{"click":"#pause","expect":"#go","label":"Pause"}]
