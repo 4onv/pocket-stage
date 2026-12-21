@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pocket Stage • Build review</title>
+<title>PocketStage • Build review</title>
 <style>
 /*
 Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
@@ -371,7 +371,7 @@ dialog::backdrop{background:#181533a6}
         <path fill="#ffc956" d="M16 16h1v1h-1zM23 1h1v1h1v1h-1v1h-1V3h-1V2h1Z"/>
         <path fill="#ff7998" d="M13 18h1v1h-1z"/>
       </svg>
-      Pocket Stage
+      PocketStage
     </div>
     <div class="row" id="build" hidden>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#file"/></svg>
@@ -410,7 +410,7 @@ dialog::backdrop{background:#181533a6}
 </main>
 <main class="blank wrap" id="instructions">
   <h1>Open a game report</h1>
-  <p>This is the viewer template. To test the example game, run <code>npm run demo</code> in the Pocket Stage folder. Then open <code>example/index.html</code>.</p>
+  <p>This is the viewer template. To test the example game, run <code>npm run demo</code> in the PocketStage folder. Then open <code>example/index.html</code>.</p>
 </main>
 <dialog id="inspect" aria-labelledby="deviceName">
   <div class="dialogBar row">
@@ -625,7 +625,7 @@ function showIssues() {
   if (captured < planned) list.append(finding('bad', 'The replay stopped early. Select an incomplete moment to see which screens were captured.'));
   if (!list.children.length) list.append(finding('good','No errors or flagged controls in the captured moments.'));
   const canvas = report.results.some(r => r.shots.some(s => s.canvas));
-  $('#limits').textContent = 'Pocket Stage flags controls under 40 px in either direction. ' +
+  $('#limits').textContent = 'PocketStage flags controls under 40 px in either direction. ' +
     (canvas ? 'Test controls drawn inside a canvas, touch response and sound on a real device.' :
               'Check touch response and sound on a real device.');
 }
@@ -731,7 +731,7 @@ function showRun(index) {
   moments = report.moments || report.results.reduce((a,r) => r.shots.length > a.length ? r.shots : a,[]).map(s => s.label);
   moment = profile = 0;
   $('h1').textContent = title(report);
-  document.title = title(report) + ' | Pocket Stage';
+  document.title = title(report) + ' | PocketStage';
   $('#filename').textContent = report.game;
   $('#spec').textContent = '(' + plural(report.count,'file') + ', ' + (report.bytes/1024).toFixed(1) + ' KB)';
   $('#screens').replaceChildren(...report.results.map((r,i) => {
