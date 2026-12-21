@@ -77,6 +77,7 @@ function launch(){
       addEventListener('securitypolicyviolation',()=>failure='An external resource was blocked. Bundle the files locally.');
       for(const event of ['pointerdown','keydown','pointerup','keyup'])addEventListener(event,()=>send({kind:'played'}),true);
       let marked=new Set(),guides=false,last='';
+      let bug;
       function measure(){
         if(!document.body)return;
         const targets=[],seen=new Set();
@@ -107,11 +108,20 @@ function launch(){
         if(last!==json){send({kind:'measurement',data});last=json}
       }
       addEventListener('message',event=>{
+        if(bug&&event.source===parent&&event.data?.kind==='center'){
+          bug.disabled=!!event.data.fixed;last='';measure();
+        }
         if(event.source===parent&&event.data?.kind==='measure'){last='';measure()}
         if(event.source===parent&&event.data?.kind==='outlines'){guides=event.data.on;measure()}
       });
       document.write(markup);
       document.close();
+      if(e.data.lesson){
+        bug=document.createElement('style');
+        bug.textContent='@media(max-width:400px){#play{position:relative;left:50vw;width:148px;transform:none}}';
+        document.head.append(bug);
+        bug.disabled=!!e.data.fixed;
+      }
       const guide=document.createElement('style');
       guide.textContent='[data-pocket-guide]{outline:3px solid #77ffc4!important;outline-offset:-2px!important}[data-pocket-guide=bad]{outline-color:#ff5e58!important}';
       document.head.append(guide);

@@ -5,6 +5,10 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let selected=2, frame, build=null, worker, timer, watchdog, auto=!reduced.matches, outlines=false;
 const readings=new Map();
 let awaitingStart=false;
+let link=null, fixed=false;
+const demoRoute=()=>new URLSearchParams(location.search).has('demo');
+const lesson=()=>!!build?.lesson;
+const cleanRoute=()=>{if(demoRoute())history.replaceState(null,'',location.pathname)};
 const dialog=document.querySelector('dialog');
 const icon=(btn,name)=>btn.querySelector('i').style.setProperty('--icon','url(icons/'+name+'.svg)');
 function fit(){
@@ -20,10 +24,10 @@ function fit(){
 new ResizeObserver(fit).observe($('stage'));
 function schedule(){
   clearTimeout(timer);
-  if(!auto||dialog.open||document.hidden||worker)return;
+  if(!auto||dialog.open||document.hidden||worker||document.activeElement===$('url'))return;
   timer=setTimeout(()=>{
     select((selected+1)%4,true);
-  },10000);
+  },4000);
 }
 function rotation(on){
   auto=on;
@@ -40,6 +44,7 @@ function select(i,fade=false){
   $('device').className=i<2?'phone':i===3?'desktop':'tablet';
   sizes.forEach(({b},k)=>b.setAttribute('aria-pressed',k===i));
   $('profile').textContent=size.name;
+  if(link)$('measure').textContent=size.width+' × '+size.height+' · Visual preview only';
   if(build && (!same||!readings.has(i))){
     $('measure').textContent='Checking '+size.width+' × '+size.height+'…';
     $('issues').replaceChildren();
@@ -62,20 +67,29 @@ function launch(){
   clearTimeout(watchdog);
   awaitingStart=!!build;
   frame=document.createElement('iframe');
-  frame.title=build?'Uploaded game':'Play Mosslight';
+  frame.title=link?'Linked game':build?'Uploaded game':'Play Mosslight';
   frame.setAttribute('referrerpolicy','no-referrer');
-  if(build){
+  if(link){
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.src=link.href;
+    $('original').href=link.href;
+    $('issues').replaceChildren();
+  }else if(build){
     frame.setAttribute('sandbox','allow-scripts');
     frame.srcdoc=sandboxSource();
     watchdog=setTimeout(()=>failed(),9000);
   }else frame.src='./example.html';
   $('display').replaceChildren(frame);
-  $('intro').hidden=!!build;
-  $('checks').hidden=!build;
-  $('demo').hidden=!!build;
-  $('name').textContent=build?build.name:'Mosslight';
+  $('intro').hidden=!!(build||link);
+  $('checks').hidden=!(build||link);
+  $('demo').hidden=!!(build||link);
+  $('options').hidden=!!link;
+  $('remote').hidden=!link;
+  $('lesson').hidden=!lesson();
+  $('name').textContent=link?link.hostname:build?build.name:'Mosslight';
+  if(lesson())describeLesson();
   $('name').title=$('name').textContent;
-  $('upload').querySelector('span').textContent=build?'Choose another game':'Upload game';
+  $('upload').querySelector('span').textContent='Upload game';
   $('save').disabled=true;
   readings.clear();message();select(selected);
 }
@@ -112,22 +126,40 @@ function showReading(data){
   if(flags.length)flags.forEach(f=>note(f));else note('No layout warnings at this size.',true);
   if(data.canvas)note('Check canvas controls by playing the game.');
   $('issues').replaceChildren(...items);
+  if(lesson())describeLesson(data);
 }
+function describeLesson(data){
+  $('repair').textContent=fixed?'Restore the bug':'Center the Play button';
+  const play=data?.targets.find(t=>t.name==='Play');
+  $('repair').disabled=!play;
+  const clipped=play&&Math.round(play.x+play.w-data.width);
+  $('explain').textContent=!data?'Loading the menu…':!play?'Restart the game to see the menu again.':
+    clipped>0?clipped+' px of Play extend past the right edge. Try iPad, then come back to this phone.':
+    fixed?'Play is centered. Switch sizes to check the fix.':'Play fits here. Select Small phone to reproduce the bug.';
+}
+$('repair').onclick=()=>{
+  fixed=!fixed;
+  readings.clear();
+  frame.contentWindow.postMessage({kind:'center',fixed},'*');
+  $('save').disabled=true;
+  describeLesson();
+};
 window.addEventListener('message',e=>{
   if(e.source!==frame?.contentWindow||!e.data)return;
   if(e.data.kind==='played'){schedule();return}
   if(!build||e.origin!=='null')return;
   if(e.data.kind==='ready'&&awaitingStart){
     awaitingStart=false;
-    frame.contentWindow.postMessage({kind:'start',entry:build.entry,files:build.files},'*');
+    frame.contentWindow.postMessage({kind:'start',entry:build.entry,files:build.files,lesson:lesson(),fixed},'*');
     setOutlines(outlines);
   }else if(e.data.kind==='measurement'&&e.data.data)showReading(e.data.data);
   else if(e.data.kind==='failed')failed();
 });
-function importGame(file){
+function importGame(file,guided=false){
   if(!file||worker)return;
   clearTimeout(timer);message();
   $('upload').disabled=true;
+  $('preview').disabled=true;
   $('upload').querySelector('span').textContent='Opening game…';
   worker=new Worker('./unpack.js');
   const timeout=setTimeout(()=>finish({error:'Opening took too long. Try a smaller build.'}),15000);
@@ -135,9 +167,12 @@ function importGame(file){
     clearTimeout(timeout);
     worker.terminate();worker=null;
     $('upload').disabled=false;
-    $('upload').querySelector('span').textContent=build?'Choose another game':'Upload game';
+    $('preview').disabled=false;
+    $('upload').querySelector('span').textContent='Upload game';
     if(data.error){message(data.error);schedule();return}
-    build={...data,name:file.name};outlines=false;
+    link=null;fixed=false;$('url').value='';
+    build={...data,name:guided?'Mosslight · Menu test':file.name,lesson:guided};outlines=guided;
+    if(guided){selected=0;rotation(false)}else cleanRoute();
     launch();
     if(matchMedia('(max-width:800px)').matches)$('deck').scrollIntoView({block:'start'});
   }
@@ -169,7 +204,11 @@ $('save').onclick=()=>{
 $('guide').onclick=()=>{dialog.showModal();schedule()};
 $('close').onclick=()=>dialog.close();
 dialog.onclose=schedule;
-$('back').onclick=()=>{build=null;launch()};
+$('back').onclick=()=>{
+  if(lesson()){selected=2;rotation(!reduced.matches)}
+  cleanRoute();link=null;build=null;$('url').value='';launch();
+  $('deck').scrollIntoView({block:'nearest'});
+};
 $('restart').onclick=launch;
 $('rotate').onclick=()=>rotation(!auto);
 sizes.forEach(({b},i)=>b.onclick=()=>select(i));
@@ -187,4 +226,38 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.class
 document.addEventListener('click',schedule);
 document.addEventListener('visibilitychange',schedule);
 reduced.addEventListener('change',()=>{if(reduced.matches)rotation(false)});
+$('url').addEventListener('focus',()=>clearTimeout(timer));
+$('url').addEventListener('blur',()=>setTimeout(schedule,0));
+$('linkForm').onsubmit=e=>{
+  e.preventDefault();
+  if(worker)return;
+  let url;
+  try{
+    const typed=$('url').value.trim();
+    if(!typed||/\s/.test(typed))throw Error();
+    url=new URL(/^[a-z][a-z\d+.-]*:/i.test(typed)&&!/^[-\w.]+:\d+(?:\/|$)/.test(typed)?typed:'https://'+typed);
+    if(url.protocol!=='https:'||url.username||url.password||!url.hostname.includes('.')||
+       /\.(zip|exe|apk|dmg)$/i.test(url.pathname))throw Error();
+    if(url.origin===location.origin&&[location.pathname,new URL('index.html',location.href).pathname,new URL('.',location.href).pathname].includes(url.pathname)){
+      message('That link opens PocketStage itself. Paste the game page instead.');return;
+    }
+  }catch{
+    message('Paste a direct HTTPS game link, such as https://example.com/game/');$('url').focus();return;
+  }
+  cleanRoute();build=null;outlines=false;link=url;
+  $('url').value=link.href;$('url').blur();
+  launch();$('deck').scrollIntoView({block:'nearest'});
+};
+$('sampleLink').onclick=e=>{
+  e.preventDefault();dialog.close();
+  if(lesson())$('back').click();
+  $('url').value=$('sampleLink').href;
+  $('url').focus();
+};
 rotation(auto);launch();
+if(demoRoute()){
+  const token=frame;
+  fetch('./Mosslight.zip').then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{
+    if(token===frame&&!worker)importGame(new File([blob],'Mosslight.zip'),true);
+  }).catch(()=>{if(token===frame)message('The demo did not load. Reload to try again.')});
+}

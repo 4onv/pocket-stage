@@ -159,4 +159,26 @@ body.big{overflow:hidden}
   #sizes button{height:68px}
   #upload{min-height:46px}
 }
+#linkForm{display:flex;gap:6px;padding:5px;border:1px solid #ffffff47;background:#06140ebd;border-radius:12px;margin-top:26px}
+#linkForm:focus-within{border-color:var(--mint)}
+#url{min-width:0;flex:1;font:inherit;font-size:16px;color:white;background:none;border:none;padding:0 9px;outline:none}
+#url::placeholder{color:#bdc8c1}
+#preview,#repair{min-height:44px;padding:0 17px;border-radius:8px;background:var(--mint);color:#04140b;font-size:15px;font-weight:650}
+#preview:hover,#repair:hover{background:#a6ffda}
+#uploadArea{margin-top:8px;flex-direction:row;gap:4px 20px}
+#upload,#tryDemo{width:auto;min-height:44px;background:transparent;color:#eefff6;padding:0;font-size:14px;font-weight:500;gap:7px}
+#upload:hover,#tryDemo:hover,#remote a{color:var(--mint)}
+#upload i,#tryDemo i{height:17px;width:17px;color:var(--mint)}
+#local{margin-top:6px}
+#remote p,#explain{font-size:15px;margin:9px 0 14px;max-width:none}
+#remote a{display:inline;text-decoration:underline}
+#issues:empty{display:none}
+#lesson p{min-height:3em}
+#repair:disabled{cursor:default}
+#side:has(#lesson:not([hidden])){padding-bottom:0}
+#lesson{margin-bottom:15px}
+#side:has(#lesson:not([hidden])) #linkForm,#side:has(#lesson:not([hidden])) #uploadArea,#side:has(#lesson:not([hidden])) #local{display:none}
+@media(max-width:980px){#uploadArea{gap:0 13px}#upload,#tryDemo{font-size:13px}#preview{padding-inline:12px}}
+@media(max-width:800px){#linkForm{max-width:500px;margin:16px auto 0}#url{width:0}#uploadArea{gap:0 18px}}
+@media(max-width:365px){#intro p{display:none}#linkForm{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

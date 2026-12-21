@@ -43,37 +43,52 @@
   <section id="side" aria-label="Game files">
     <div id="intro">
       <h1>Test your game<br>on four screens</h1>
-      <p>Switch screen sizes as you play. Find clipped menus and tiny buttons in your HTML5 game.</p>
+      <p>Paste a game link or open a local build. Switch screen sizes as you play.</p>
     </div>
     <div id="checks" hidden>
       <button id="back"><i aria-hidden="true" style="--icon:url(icons/arrow-left.svg)"></i> Back to demo</button>
       <h1 id="profile">iPad</h1>
       <p id="measure" role="status"></p>
       <ul id="issues"></ul>
+      <div id="lesson" hidden>
+        <button id="repair">Center the Play button</button>
+        <p id="explain"></p>
+      </div>
+      <div id="remote" hidden>
+        <p>Link previews show the game at each size. To measure controls, open the HTML or ZIP.</p>
+        <p>Blank screen? The host may block embedding. <a id="original" target="_blank" rel="noopener noreferrer">Open original ↗</a></p>
+      </div>
       <div id="options">
         <button id="outlines" aria-pressed="false"><i aria-hidden="true" style="--icon:url(icons/crosshair.svg)"></i>Control outlines</button>
         <button id="save" title="Save measured screens as JSON" aria-label="Save findings as JSON"><i aria-hidden="true" style="--icon:url(icons/download-simple.svg)"></i></button>
       </div>
     </div>
+    <form id="linkForm" novalidate>
+      <input id="url" type="url" autocomplete="off" spellcheck="false" aria-label="Game URL" placeholder="Paste a game link" aria-describedby="error" required>
+      <button id="preview" type="submit">Test link</button>
+    </form>
     <div id="uploadArea">
       <input id="file" type="file" accept=".zip,.html,.htm,application/zip,text/html" hidden>
       <button id="upload"><i aria-hidden="true" style="--icon:url(icons/upload-simple.svg)"></i><span>Upload game</span></button>
-      <span id="hint">or drop a ZIP or HTML file here</span>
+      <a href="?demo" id="tryDemo"><i aria-hidden="true" style="--icon:url(icons/play-fill.svg)"></i>Try a broken menu</a>
     </div>
     <div id="error" role="alert" hidden></div>
-    <p id="local">Files stay on your device. Only open games you trust.</p>
+    <p id="local">Drop HTML or ZIP files to test locally. Only open games you trust.</p>
   </section>
 </main>
 <div id="drop" hidden><i aria-hidden="true" style="--icon:url(icons/file-zip.svg)"></i> Drop your game here</div>
 <dialog aria-labelledby="how">
   <button id="close" aria-label="Close instructions"><i aria-hidden="true" style="--icon:url(icons/x.svg)"></i></button>
   <h2 id="how">How it works</h2>
+  <h3>Test a link</h3>
+  <p>Paste a direct HTTPS link to a playable game. Try <a id="sampleLink" href="./example.html">the Mosslight link</a>. The browser contacts the game host when you test a link. Use public games you trust.</p>
+  <p>Some sites block embedding or need sign-in, storage or special permissions. Use a local build if the screen is blank. For a guided example, <a href="?demo">try a broken menu</a>.</p>
   <h3>Load a web game</h3>
   <p>Choose a self-contained HTML file or a ZIP with <code>index.html</code> and its assets. Your browser opens the game locally. Only run builds you trust.</p>
   <p>Want a game to try? <a href="./Mosslight.zip" download>Download Mosslight</a> and drop the ZIP onto PocketStage.</p>
   <p>Up to 25 MB per file and 60 MB unpacked. Use a static build with local assets. Server APIs, external libraries, storage and some game engines may not work here.</p>
   <h3>Try each size</h3>
-  <p>Select a screen to resize the running game. Auto-switch cycles through the four sizes after 10 seconds of inactivity. Pause it to stay on a screen. These are browser sizes, not hardware emulators.</p>
+  <p>Select a screen to resize the running game. Auto-switch changes the size every 4 seconds. Demo and local game input resets the timer. Pause to hold one size. These are browser sizes, not hardware emulators.</p>
   <h3>Check your controls</h3>
   <p>After uploading, turn on control outlines. Red marks clipped, unnamed or small HTML controls. The 40 px guide is a suggestion. Playtest canvas controls and real touch response yourself.</p>
   <p>Use the download button to save a JSON file with the latest measurements for each size you visited. For scripted replay and screenshots, explore the <a href="./reports.html" target="_blank" rel="noopener">example reports</a>.</p>
