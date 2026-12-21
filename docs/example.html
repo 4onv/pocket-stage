@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mosslight</title>
+<style>
+@font-face{font-family:Jersey;src:url(assets/game.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box}
+body{background:#07352c url(assets/forest.png) center/cover no-repeat;height:100dvh;overflow:hidden;margin:0;color:#fff6c9;font:400 clamp(24px,4.4vmin,50px)/1 Jersey,monospace;text-align:center;user-select:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation;outline-offset:6px}
+button:focus-visible{outline:4px solid white}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-right:8%;padding-bottom:1%}
+h1{font:400 clamp(84px,18vmin,210px)/.84 Jersey,monospace;margin:0;letter-spacing:-.022em;text-shadow:0 .045em #34604a,0 .078em #042721,0 .09em .08em #081a13}
+#play{display:flex;align-items:center;justify-content:center;gap:.33em;background:#fff5bf;border:4px solid #072f22;box-shadow:inset 0 -6px #e2ba65,0 4px #082819;color:#083b2d;margin-top:5vmin;padding:.24em .82em .34em;font-size:clamp(32px,5.4vmin,62px);border-radius:8px}
+#play img{width:.65em}
+#play:hover{background:#ffffdd;transform:translateY(-2px)}
+#play:active{transform:translateY(2px)}
+#hud,#result{color:#fff6c9;text-shadow:0 .065em #09291f,0 1px 6px black}
+#hud{position:absolute;inset:3% 3% auto;display:flex;justify-content:space-between;align-items:center;font-size:clamp(28px,5.1vmin,68px)}
+#hud span{background:#021810b5;padding:.2em .38em;border-radius:7px}
+#tip{position:absolute;bottom:5%;left:0;right:0;margin:auto;text-shadow:0 2px 4px #001e16,0 0 7px black}
+#result{margin-top:3vmin}
+#result:empty,[hidden]{display:none!important}
+canvas{position:absolute;inset:0;pointer-events:none}
+#light{position:absolute;transform:translate(-50%,-50%);background:none;border:none;width:clamp(74px,14vmin,160px);aspect-ratio:1;padding:1.6vmin}
+#light img{width:100%;filter:brightness(0) invert(1) sepia(1) saturate(4) drop-shadow(0 0 10px #fff596) drop-shadow(0 0 30px #ffbb33)}
+@media(orientation:portrait){body{background-position:76% center}#menu{padding-right:0;padding-bottom:5vh}h1{font-size:21.5vw}#play{margin-top:4vh}}
+</style>
+<canvas aria-hidden="true"></canvas>
+<div id="menu">
+  <h1>Mosslight</h1>
+  <div role="status" id="result"></div>
+  <button id="play"><img alt="" src="icons/play-fill.svg"><span>Play</span></button>
+</div>
+<div id="hud" hidden><span id="points"></span><span id="clock"></span></div>
+<div id="tip" hidden>Catch 8 lights in 20 seconds</div>
+<button id="light" aria-label="Catch light" hidden><img alt="" src="icons/sparkle-fill.svg"></button>
+<script>
+const $=id=>document.getElementById(id);
+for(const event of ['pointerdown','keydown'])addEventListener(event,()=>parent.postMessage({kind:'played'},'*'),true);
+const ctx=document.querySelector('canvas').getContext('2d');
+const quiet=matchMedia('(prefers-reduced-motion:reduce)');
+let running=false, score=0, remaining=20, prev=0, x=25,y=65;
+const motes=Array.from({length:65},()=>[Math.random(),Math.random(),Math.random()*6]);
+function fit(){
+  ctx.canvas.width=innerWidth;ctx.canvas.height=innerHeight;
+}
+fit();addEventListener('resize',fit);
+function move(){
+  let nx,ny;
+  do {nx=16+Math.random()*68;ny=23+Math.random()*52} while(Math.hypot(x-nx,y-ny)<25);
+  x=nx;y=ny;
+  $('light').style.left=x+'%';$('light').style.top=y+'%';
+}
+function end(){
+  running=false;
+  $('hud').hidden=$('light').hidden=$('tip').hidden=true;
+  $('menu').hidden=false;
+  $('result').textContent=score===8?'All 8 lights caught!':score+' of 8 lights caught';
+  $('play').lastElementChild.textContent='Play again';
+  $('play').focus({preventScroll:true});
+  parent.postMessage({kind:'played'},'*');
+}
+$('play').onclick=()=>{
+  parent.postMessage({kind:'played'},'*');
+  score=0;remaining=20;running=true;prev=performance.now();
+  $('menu').hidden=true;
+  $('hud').hidden=$('light').hidden=$('tip').hidden=false;
+  $('points').textContent='0 / 8';$('clock').textContent='20s';
+  move();
+  if(document.querySelector(':focus-visible')||matchMedia('(pointer:fine)').matches)$('light').focus({preventScroll:true});
+};
+$('light').onclick=()=>{
+  if(!running)return;
+  $('points').textContent=(++score)+' / 8';
+  if(score===8)end();else move();
+};
+document.addEventListener('visibilitychange',()=>prev=performance.now());
+function frame(now){
+  const t=quiet.matches?0:now*.001;
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  ctx.fillStyle='#fff894';ctx.shadowColor='#fff74f';ctx.shadowBlur=9;
+  for(const [a,b,c] of motes){
+    ctx.globalAlpha=.48+.45*Math.sin(t*1.5+c*4);
+    const r=Math.max(2,innerWidth*.0037)*(c>3?1:.65);
+    ctx.fillRect((a+.017*Math.sin(t+c))*innerWidth,(b*.68+.3+.024*Math.cos(t*.6+c))*innerHeight,r,r);
+  }
+  if(running&&!document.hidden){
+    remaining-=(now-prev)/1000;
+    $('clock').textContent=Math.ceil(remaining)+'s';
+    if(remaining<=0)end();
+  }
+  prev=now;requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>

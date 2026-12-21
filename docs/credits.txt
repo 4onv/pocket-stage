@@ -1,0 +1,15 @@
+PocketStage and Mosslight
+
+Quinn directed the game testing workflow and visual design. OpenAI Codex assisted with design, implementation and testing. The forest illustration and green backdrop were created with OpenAI image generation.
+
+DM Sans and Jersey 10 via Fontsource (SIL Open Font License)
+vendor/dm-sans-LICENSE.txt
+vendor/jersey-10-LICENSE.txt
+
+Phosphor icons (MIT)
+vendor/core-LICENSE.txt
+
+fflate (MIT)
+vendor/fflate-LICENSE.txt
+
+Mosslight.zip contains the demo, the forest illustration, Jersey 10 and two Phosphor icons. Its font and icon licenses are included.
