@@ -227,6 +227,7 @@ document.addEventListener('click',schedule);
 document.addEventListener('visibilitychange',schedule);
 reduced.addEventListener('change',()=>{if(reduced.matches)rotation(false)});
 $('url').addEventListener('focus',()=>clearTimeout(timer));
+$('url').addEventListener('input',()=>message());
 $('url').addEventListener('blur',()=>setTimeout(schedule,0));
 $('linkForm').onsubmit=e=>{
   e.preventDefault();

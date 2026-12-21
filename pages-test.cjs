@@ -16,6 +16,7 @@ const url=process.argv[2] || 'https://4onv.github.io/pocket-stage/';
     await q('#url').press('Enter');
     await q('#error').waitFor();
     await q('#url').fill('demo.example.org/game');
+    assert(await q('#error').isHidden());
     await q('#preview').click();
     await frame('button').click();
     assert(await q('#save').isHidden());
