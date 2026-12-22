@@ -10,7 +10,7 @@ export function findings(data){
   }
   return notes;
 }
-export function saveReport(name,rows){
+export function saveReport(name,rows,states=false){
   // Text from games is untrusted. Build an inert document with text nodes.
   const doc=document.implementation.createHTMLDocument('PocketStage · '+name);
   const charset=doc.createElement('meta');charset.setAttribute('charset','utf-8');doc.head.prepend(charset);
@@ -30,7 +30,7 @@ export function saveReport(name,rows){
   add(top,'strong','PocketStage / Layout report');
   add(top,'h1',name);
   const count=rows.filter(r=>r.notes.length).length;
-  add(top,'p',count+' of '+rows.length+' screen sizes have warnings. '+new Date().toLocaleString());
+  add(top,'p',count+' of '+rows.length+(states?' saved states':' screen sizes')+' have warnings. '+new Date().toLocaleString());
   for(const r of rows){
     const section=add(doc.body,'section','');
     add(section,'h2',r.screen+' · '+r.width+' × '+r.height);
@@ -47,7 +47,9 @@ export function saveReport(name,rows){
   if(flags.has('Small'))add(doc.body,'p','Small controls measure under 40 CSS pixels on one or both sides. Increase the hit area and test on a phone.');
   if(flags.has('Unnamed'))add(doc.body,'p','Give unnamed controls visible text or a descriptive accessible label.');
   if(rows.some(r=>r.canvas))add(doc.body,'p','Canvas detected. Play the game to verify hit areas drawn inside the canvas.');
-  add(doc.body,'small','Initial browser viewport scan of up to 500 HTML controls per size. Later game screens, input behavior and gameplay logic require manual testing.');
+  if(flags.has('Covered'))add(doc.body,'p','Check the stacking order of layers intercepting the center of a control.');
+  if(flags.has('Skipped by Tab'))add(doc.body,'p','Check negative tab indexes and inert containers. Verify keyboard access manually.');
+  add(doc.body,'small',(states?'Saved game states':'Opening layouts')+' · up to 500 HTML controls per view. Verify input behavior and gameplay manually.');
   const url=URL.createObjectURL(new Blob(['<!doctype html>',doc.documentElement.outerHTML],{type:'text/html;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='PocketStage-report.html';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),3000);

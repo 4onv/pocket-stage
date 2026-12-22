@@ -1,5 +1,6 @@
-import {sandboxSource} from './runtime.js?v=4';
-import {findings,saveReport} from './report.js';
+import {sandboxSource} from './runtime.js?v=5';
+import {workbench} from './bench.js?v=5';
+import {findings,saveReport} from './report.js?v=5';
 const $=id=>document.getElementById(id);
 const sizes=Array.from($('sizes').children,b=>({b,name:b.querySelector('span').firstChild.data,width:+b.dataset.w,height:+b.dataset.h}));
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -14,8 +15,13 @@ const lesson=()=>!!build?.lesson;
 const cleanRoute=()=>{if(demoRoute())history.replaceState(null,'',location.pathname)};
 const dialog=document.querySelector('dialog');
 const icon=(btn,name)=>btn.querySelector('i').style.setProperty('--icon','url(icons/'+name+'.svg)');
+let custom=null;
+const viewport=()=>custom||sizes[selected];
+const lab=workbench({sizes,viewport,build:()=>build,rows:()=>reportRows,post:data=>frame.contentWindow.postMessage(data,'*'),
+  replace:next=>{build=next;custom=null;selected=0;launch()},
+  resize:(width,height)=>select(-1,false,{width,height,name:'Custom'})});
 function fit(){
-  const {width,height}=sizes[selected];
+  const {width,height}=viewport();
   const style=getComputedStyle($('device'));
   const edge=2*(parseFloat(style.paddingLeft)+parseFloat(style.borderLeftWidth));
   const scale=Math.min(($('stage').clientWidth-edge)/width,($('stage').clientHeight-edge)/height);
@@ -40,11 +46,13 @@ function rotation(on){
   icon($('rotate'),on?'pause-fill':'play-fill');
   schedule();
 }
-function select(i,fade=false){
-  const same=i===selected;
+function select(i,fade=false,dimensions=null){
+  const same=i===selected&&!dimensions;
+  custom=dimensions;
   selected=i;
-  const size=sizes[i];
-  $('device').className=i<2?'phone':i===3?'desktop':'tablet';
+  const size=viewport();
+  lab.size(size);
+  $('device').className=custom?(size.width<size.height?'phone':'desktop'):i<2?'phone':i===3?'desktop':'tablet';
   sizes.forEach(({b},k)=>b.setAttribute('aria-pressed',k===i));
   Array.from($('results').children).forEach((row,k)=>row.setAttribute('aria-pressed',k===i));
   $('profile').textContent=size.name;
@@ -137,6 +145,7 @@ function recordScreen(data){
   if(reportRows.length<4){scanStep();return}
   stopScan();
   const affected=reportRows.filter(r=>r.notes.length).length;
+  if(!$('compare').hidden)$('baseline').textContent='Original · '+build.name;
   $('reportTitle').textContent='Opening layout report';
   $('summary').textContent=build.name+' · '+affected+' of 4 screens with warnings';
   $('report').hidden=false;$('save').disabled=false;
@@ -147,6 +156,7 @@ function launch(){
   clearTimeout(watchdog);
   stopScan();
   const analyze=!!build&&!lesson();
+  lab.reset(analyze);
   $('rotate').hidden=!!build;
   palette=build?.palette||null;
   paint();
@@ -185,7 +195,7 @@ function launch(){
   $('upload').querySelector('span').textContent='Upload game';
   $('save').disabled=true;
   readings.clear();message();
-  select(selected);
+  select(selected,false,custom);
   if(analyze)startScan();
 }
 function failed(){
@@ -197,7 +207,7 @@ function failed(){
   message('Try a static HTML game with local assets. Use Back to demo to try the example.');
 }
 function showReading(data){
-  const s=sizes[selected];
+  const s=viewport();
   if(data.width!==s.width||data.height!==s.height||!Array.isArray(data.targets))return;
   clearTimeout(watchdog);
   readings.set(selected,{screen:s.name,...data});
@@ -214,6 +224,7 @@ function showReading(data){
   if(flags.length)flags.forEach(f=>note(f));else if(!data.canvas||data.targets.length)note('No layout warnings at this size.',true);
   if(data.canvas)note('Check canvas controls by playing the game.');
   $('issues').replaceChildren(...items);
+  if(!lesson())lab.read(data);
   if(lesson())describeLesson(data);
 }
 function describeLesson(data){
@@ -255,6 +266,7 @@ window.addEventListener('message',e=>{
     }
   }else if(e.data.kind==='measurement'&&e.data.data)showReading(e.data.data);
   else if(e.data.kind==='failed')failed();
+  else if(!lesson())lab.event(e.data);
 });
 function importGame(file,guided=false){
   if(!file||worker)return;
@@ -274,7 +286,7 @@ function importGame(file,guided=false){
     if(!build)resumeAuto=auto;
     link=null;fixed=false;$('url').value='';
     build={...data,name:guided?'Mosslight · Menu test':file.name,lesson:guided};outlines=guided;
-    selected=0;
+    selected=0;custom=null;
     if(guided)rotation(false);else cleanRoute();
     launch();
     if(matchMedia('(max-width:800px)').matches)$(guided?'deck':'side').scrollIntoView({block:'start'});
@@ -309,7 +321,7 @@ $('guide').onclick=()=>{dialog.showModal();schedule()};
 $('close').onclick=()=>dialog.close();
 dialog.onclose=schedule;
 $('back').onclick=()=>{
-  if(build){selected=2;rotation(resumeAuto&&!reduced.matches)}
+  if(build){selected=2;custom=null;rotation(resumeAuto&&!reduced.matches)}
   cleanRoute();link=null;build=null;$('url').value='';launch();
   $('deck').scrollIntoView({block:'nearest'});
 };

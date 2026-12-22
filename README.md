@@ -1,5 +1,15 @@
 # Pocket Stage
 
+## Try PocketStage in your browser
+
+[Open the tester](https://4onv.github.io/pocket-stage/) and choose Demo to download Mosslight-broken.zip. Upload the ZIP, then click the clipped Play warning. Under Widths, run the finder at 640 px high and try 380 and 381 px. Under Compare, download the fixed demo and upload it as a revision. The four opening warnings should clear and both controls should remain. Open revision to play the corrected menu.
+
+Record clicks and game keys from the opening screen in Replay. Each size runs in a fresh frame. A delivered event does not establish game logic. Save your run and any reports before switching builds or restarting. Timing measures local browser callbacks, not physical device performance. Links are for visual testing. Use trusted HTML or ZIP files for analysis.
+
+The Pages source lives under `docs/` on `codex/pages`. Run `node bench-test.cjs https://4onv.github.io/pocket-stage/` after installing Playwright and Chromium to exercise the browser workflow.
+
+## Command line
+
 Inspect a trusted HTML5 game ZIP, play the same actions across four viewport sizes and open a shareable offline report. No account, web server or game SDK is required.
 
 ## Run it

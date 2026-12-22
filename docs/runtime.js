@@ -1,6 +1,7 @@
 import {gamePalette} from './palette.js';
 // Only the sandboxed frame unpacks the virtual URLs and executes game code.
-function launch(gamePalette){
+import {probe} from './probe.js?v=5';
+function launch(gamePalette,probe){
   const send=data=>parent.postMessage(data,'*');
   const policy=document.querySelector('meta[http-equiv]').outerHTML;
   const mime={js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp3:'audio/mpeg',ogg:'audio/ogg',wav:'audio/wav',mp4:'video/mp4',webm:'video/webm',woff2:'font/woff2',ttf:'font/ttf',woff:'font/woff',wasm:'application/wasm'};
@@ -61,6 +62,7 @@ function launch(gamePalette){
       doc.head.prepend(im);
       const markup='<!doctype html>'+doc.documentElement.outerHTML.replace(/<head([^>]*)>/i,(_,attrs)=>'<head'+attrs+'>'+policy);
       document.open();
+      probe(send,!!e.data.colors);
       const nativeFetch=window.fetch.bind(window);
       window.fetch=(r,...rest)=>nativeFetch(resolve(r),...rest);
       const request=XMLHttpRequest.prototype.open;
@@ -79,7 +81,7 @@ function launch(gamePalette){
       for(const event of ['pointerdown','keydown','pointerup','keyup'])addEventListener(event,()=>send({kind:'played'}),true);
       let marked=new Set(),guides=false,last='';
       let bug;
-      function measure(){
+      function measure(request){
         if(!document.body)return;
         const targets=[],seen=new Set();
         for(const el of document.querySelectorAll('button,a[href],input,select,[role="button"]')){
@@ -91,7 +93,12 @@ function launch(gamePalette){
           if(w<40||h<40)flags.push('Small');
           if(!name)flags.push('Unnamed');
           if(r.x<-.5||r.y<-.5||r.right>innerWidth+1||r.bottom>innerHeight+1)flags.push('Clipped');
-          targets.push({name,w,h,x:Math.round(r.x),y:Math.round(r.y),flags});
+          const cx=r.left+r.width/2,cy=r.top+r.height/2;
+          const covered=cx>=0&&cy>=0&&cx<innerWidth&&cy<innerHeight&&!el.contains(document.elementFromPoint(cx,cy));
+          const skip=el.tabIndex<0||!!el.closest('[inert]');
+          if(covered)flags.push('Covered');
+          if(skip)flags.push('Skipped by Tab');
+          targets.push({id:el.id.slice(0,100),name,w,h,x:Math.round(r.x),y:Math.round(r.y),flags});
           if(guides){
             seen.add(el);
             const value=flags.length?'bad':'ok';
@@ -106,13 +113,13 @@ function launch(gamePalette){
           targets,canvas:document.querySelectorAll('canvas').length,error:missing?'Missing or external file: '+missing:failure,
           empty:!document.body.innerText.trim()&&!document.querySelector('canvas,svg,img,video,input')};
         const json=JSON.stringify(data);
-        if(last!==json){send({kind:'measurement',data});last=json}
+        if(last!==json){send({kind:'measurement',data,request:typeof request==='number'?request:null});last=json}
       }
       addEventListener('message',event=>{
         if(bug&&event.source===parent&&event.data?.kind==='center'){
           bug.disabled=!!event.data.fixed;last='';measure();
         }
-        if(event.source===parent&&event.data?.kind==='measure'){last='';measure()}
+        if(event.source===parent&&event.data?.kind==='measure'){last='';measure(event.data.request)}
         if(event.source===parent&&event.data?.kind==='outlines'){guides=event.data.on;measure()}
       });
       document.write(markup);
@@ -142,5 +149,5 @@ function launch(gamePalette){
 }
 export function sandboxSource(){
   const policy="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: data:; style-src 'unsafe-inline' blob: data:; img-src blob: data:; media-src blob: data:; font-src blob: data:; connect-src blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'";
-  return '<!doctype html><meta http-equiv="Content-Security-Policy" content="'+policy+'"><script>('+launch.toString()+')('+gamePalette.toString()+')<\/script>';
+  return '<!doctype html><meta http-equiv="Content-Security-Policy" content="'+policy+'"><script>('+launch.toString()+')('+gamePalette.toString()+','+probe.toString()+')<\/script>';
 }

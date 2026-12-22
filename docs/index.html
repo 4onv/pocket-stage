@@ -8,7 +8,8 @@
 <link rel="preload" href="assets/sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/forest.png" as="image">
 <link rel="stylesheet" href="style.css?v=4">
-<script type="module" src="studio.js?v=4"></script>
+<link rel="stylesheet" href="bench.css?v=5">
+<script type="module" src="studio.js?v=5"></script>
 </head>
 <body>
 <header>
@@ -48,6 +49,61 @@
     </div>
     <div id="checks" hidden>
       <button id="back"><i aria-hidden="true" style="--icon:url(icons/arrow-left.svg)"></i> Back to demo</button>
+      <div id="bench" hidden>
+        <div id="tools" role="group" aria-label="Testing tools">
+          <button data-panel="overview">Report</button><button data-panel="inspect">Inspect</button>
+          <button data-panel="sweep">Widths</button><button data-panel="replay">Replay</button>
+          <button data-panel="timing">Timing</button><button data-panel="compare">Compare</button>
+        </div>
+        <div id="workspace">
+          <section id="inspect" hidden>
+            <h2>Control inspector</h2>
+            <div class="line"><label>Min. target <select id="minHit"><option>24</option><option selected>40</option><option>44</option><option>48</option></select> px</label>
+              <label><input id="safe" type="checkbox"> Safe area</label></div>
+            <p id="inset" hidden>Simulated margins of 44 px above, 34 below and 16 on each side.</p>
+            <div id="controls"></div>
+            <div id="advice"></div>
+            <div class="line"><button id="ticket">Copy issue</button><button id="capture">Save checkpoint</button></div>
+            <textarea hidden id="manualCopy" readonly aria-label="Copy this issue"></textarea>
+            <div id="checkpoints"></div>
+          </section>
+          <section id="sweep" hidden>
+            <h2>Breakpoint finder</h2>
+            <form id="dimensions" class="line"><input aria-label="Width" id="wide" type="number" required min="240" max="2560"> ×
+              <input aria-label="Height" id="high" type="number" required min="240" max="2560">
+              <button>Apply</button><button type="button" id="turn">Rotate</button></form>
+            <p>Check the opening layout every 10 px from 320 to 520 at this height. Narrow each detected change to 1 px. Shorter ranges can be missed.</p>
+            <button id="hunt" class="primary">Find breakpoints</button>
+            <div id="edges"></div>
+          </section>
+          <section id="replay" hidden>
+            <h2>Record a run</h2>
+            <p>Start on the opening menu. Record clicks and game keys for up to 30 seconds. Replay starts fresh on each screen.</p>
+            <div class="line"><button class="primary" id="record">Record</button><button id="run" disabled>Replay on four</button></div>
+            <p id="steps">No actions recorded.</p><div id="runs"></div>
+            <div class="line"><button id="exportRun" disabled>Save run</button><button id="importRun">Open run</button><input hidden id="runFile" type="file" accept=".json"></div>
+            <p>Synthetic inputs target controls by ID or label, then relative points for canvas. Delivery does not prove game logic. Drags and typed text are excluded.</p>
+          </section>
+          <section id="timing" hidden>
+            <h2>Frame timing</h2>
+            <div id="metrics"></div><canvas id="chart" width="720" height="134" aria-label="Frame rate history"></canvas>
+            <p>Browser animation callbacks in the live preview. A gap over 25 ms counts as slow. This measures local rendering, not device hardware.</p>
+            <div class="line"><button id="csv">Export CSV</button><button id="resetStats">Reset</button></div>
+            <h3>Runtime log</h3><div id="logs"></div><button id="clearLogs">Clear log</button>
+          </section>
+          <section id="compare" hidden>
+            <h2>Before and after</h2>
+            <p id="baseline"></p>
+            <div class="line"><button class="primary" id="chooseFix">Upload revision</button>
+              <a id="reference" href="./Mosslight-fixed.zip" download>Download fixed demo ↓</a></div>
+            <input type="file" accept=".html,.htm,.zip" id="revision" hidden>
+            <div id="diff"></div><div class="line"><button id="saveDiff" hidden>Export comparison</button><button id="loadRevision" hidden>Open revision</button></div>
+            <p>Same four opening sizes and 40 px rule. Review renamed or removed controls separately.</p>
+          </section>
+          <p id="progress" role="status" hidden></p>
+          <button id="cancelJob" hidden>Cancel test</button>
+        </div>
+      </div>
       <section id="analysis" hidden aria-label="Four-screen analysis">
         <h2 id="reportTitle" role="status">Analyzing game</h2>
         <p id="summary"></p>
@@ -103,7 +159,13 @@
   <p>Game colors matches the backdrop to artwork and colors detected locally in an uploaded game. Toggle it off for the original green background. The screen sizes are browser viewports, not hardware emulators.</p>
   <h3>Check your controls</h3>
   <p>Uploads run through four screen sizes. Download report saves an offline HTML summary of the initial scan. Pick a row to inspect live. Red outlines mark clipped, unnamed or small HTML controls. The 40 px guide is a suggestion. Playtest canvas controls and real touch response yourself.</p>
-  <p>Use the download button to save a JSON file with the latest measurements for each size you visited. For scripted replay and screenshots, explore the <a href="./reports.html" target="_blank" rel="noopener">example reports</a>.</p>
+  <p>Choose a warning to see the control and a suggested fix. Inspect can also flag an obstructed center or a control skipped by Tab. Save a checkpoint to include a later menu in a separate report.</p>
+  <h3>Reproduce a bug</h3>
+  <p>Widths tests a separate copy of the opening layout. Choose adjacent widths to see a change in your current live game. Timing measures browser frame intervals and time to first layout. Other running tests can affect these numbers.</p>
+  <p>To record from the opening menu, choose Replay, then Record. Click in the game or use arrow keys, WASD, Enter, Space or Escape. Stop, then replay on four screens. Save the run before switching builds. A restart or a new build clears the session.</p>
+  <h3>Check a fix</h3>
+  <p>In Compare, upload a revised file. Expand a row to review individual changes. Open revision starts a fresh test. For the sample, download the fixed ZIP in Compare.</p>
+  <p>Use the download icon to save your latest measurements as JSON. For command-line reports with screenshots, explore the <a href="./reports.html" target="_blank" rel="noopener">example reports</a>.</p>
   <p><a href="./credits.txt" target="_blank" rel="noopener">Credits and licenses</a></p>
 </dialog>
 </body>

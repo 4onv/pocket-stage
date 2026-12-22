@@ -12,4 +12,6 @@ const JSZip=require('jszip'),p=require('node:path'),fs=require('node:fs');
   <button id="help" onclick="const note=document.getElementById('result');note.textContent=note.textContent?'':'Catch 8 lights in 20 seconds'">Help</button>`);
   zip.file('index.html',html);
   fs.writeFileSync(p.join(docs,'Mosslight-broken.zip'),await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'}));
+  zip.file('index.html',html.replace(/@media\(max-width:(480|380)px\)\{#(help|play)\{[^}]*\}\}/g,''));
+  fs.writeFileSync(p.join(docs,'Mosslight-fixed.zip'),await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'}));
 })();

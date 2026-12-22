@@ -1,0 +1,66 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),p=require('node:path'),assert=require('node:assert/strict');
+const site=process.argv[2]||'http://127.0.0.1:41874/',out=fs.mkdtempSync(p.join(require('node:os').tmpdir(),'bench-'));
+(async()=>{
+  const b=await chromium.launch();
+  console.log(out);
+  try{
+    const page=await b.newPage({viewport:{width:1440,height:900},acceptDownloads:true,permissions:['clipboard-read','clipboard-write']});
+    page.setDefaultTimeout(12000);
+    const q=s=>page.locator(s),f=s=>page.frameLocator('#display iframe').locator(s),click=s=>q(s).click();
+    const shot=async name=>{await page.waitForTimeout(200);await page.screenshot({path:p.join(out,name+'.jpg'),fullPage:true})};
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const tool=id=>click('[data-panel="'+id+'"]');
+    const download=async s=>{const [d]=await Promise.all([page.waitForEvent('download'),click(s)]);const path=p.join(out,d.suggestedFilename());await d.saveAs(path);return path};
+    const json=path=>JSON.parse(fs.readFileSync(path,'utf8'));
+    const upload=async file=>{await q('#file').setInputFiles(file);await q('#report').waitFor({state:'hidden'});await q('#report').waitFor()};
+    const file=(html,name='other.html')=>({name,mimeType:'text/html',buffer:Buffer.from(html)});
+    await page.goto(site);const broken=await download('#getDemo');
+    await upload(broken);await shot('report');
+    assert.deepEqual(await q('#results span').allTextContents(),['3 warnings','1 warning','No warnings','No warnings']);
+    await click('#issues li:nth-child(3) button');await shot('inspect');
+    assert.match(await q('#advice').innerText(),/74 px/);
+    await click('#ticket');assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/360 × 640/);
+    await click('#safe');assert(await q('.safeMark').isVisible());
+    await q('#minHit').selectOption('24');assert.doesNotMatch(await q('#controls').innerText(),/Small/);
+    await q('#minHit').selectOption('40');await click('#safe');
+    page.once('dialog',d=>d.accept('Opening'));await click('#capture');
+    assert.match(fs.readFileSync(await download('#checkpoints button:first-of-type'),'utf8'),/Opening/);
+    await tool('sweep');await click('#hunt');await click('#cancelJob');assert.equal(await q('.probe').count(),0);
+    await click('#hunt');await q('#cancelJob').waitFor({state:'hidden',timeout:30000});
+    console.log(await q('#sweep').innerText(),await q('#progress').textContent());await shot('width');
+    assert.deepEqual(await q('#edges button').allTextContents(),['380 px','381 px','480 px','481 px']);
+    await click('#edges button:nth-child(2) >> nth=0');await page.waitForFunction(()=>document.querySelector('#measure').textContent.includes('381 × 640'));
+    await click('#turn');await page.waitForFunction(()=>document.querySelector('#measure').textContent.includes('640 × 381'));
+    await q('#wide').fill('410');await q('#high').fill('740');await click('#dimensions button:first-of-type');
+    assert.equal(await q('#display iframe').getAttribute('width'),'410');
+    await tool('compare');const fixed=await download('#reference');
+    const compare=async input=>{await q('#revision').setInputFiles(input);await q('#saveDiff').waitFor();return json(await download('#saveDiff'))};
+    await q('#revision').setInputFiles(file('junk','bad.zip'));await page.getByText(/Unable to read/).waitFor();
+    const diff=await compare(fixed);await shot('compare');console.log(diff.results[0]);
+    assert.equal(diff.results.flatMap(r=>r.cleared).length,4);assert.equal(diff.results.flatMap(r=>r.after).length,0);
+    const lost=await compare(file('<button id="help" style="width:60px;height:46px">Help</button>'));
+    assert(lost.results[0].missing.includes('Play'));assert(!lost.results[0].cleared.some(r=>r.includes('Play')));
+    await tool('timing');await shot('timing');assert.match(fs.readFileSync(await download('#csv'),'utf8'),/peak_gap_ms.*\s+\d+,/);
+    await click('[data-w="1024"]');await tool('replay');await page.waitForTimeout(480);await click('#record');
+    await f('#play').click();await f('#light').click();await click('#record');await shot('actions');
+    const path=await download('#exportRun');assert.equal(json(path).length,2);
+    await q('#runFile').setInputFiles(file('[{"at":-1}]','no.json'));await page.getByText(/Invalid run/).waitFor();
+    await q('#runFile').setInputFiles(path);await click('#run');await q('#runs details:nth-child(4)').waitFor({timeout:40000});await shot('replay');
+    console.log(await q('#runs').innerText());assert.match(await q('#runs details').last().innerText(),/2 \/ 2/);
+    assert.match(await f('#points').innerText(),/1 \/ 8/);
+    await upload(file('<style>button{width:65px;height:40px}</style><button tabindex="-1">Other</button><div style="position:absolute;inset:0;background:#0003"></div><script>console.warn("inspect me")</script>'));
+    await tool('inspect');assert.match(await q('#controls').innerText(),/Covered/);assert.match(await q('#controls').innerText(),/Skipped by Tab/);
+    await tool('timing');assert.match(await q('#logs').innerText(),/inspect me/);await click('#clearLogs');
+    assert.doesNotMatch(await q('#logs').innerText(),/inspect me/);await click('#back');assert(await q('#bench').isHidden());
+    const mobile=await b.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true});
+    await mobile.goto(site);await mobile.locator('#file').setInputFiles(broken);await mobile.locator('#report').waitFor();
+    for(const id of ['overview','inspect','replay','compare','timing','sweep']){
+      await mobile.locator('[data-panel="'+id+'"]').tap();
+      assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id);
+      if(['inspect','sweep'].includes(id))await mobile.screenshot({path:p.join(out,id+'-touch.jpg'),fullPage:true});
+    }
+    await mobile.locator('#hunt').tap();await mobile.locator('#edges button').first().waitFor();
+    await mobile.locator('#edges button').first().tap();assert.equal(await mobile.locator('#display iframe').getAttribute('width'),'380');
+    assert.deepEqual(errors,[]);console.log('All checks complete');
+  }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
