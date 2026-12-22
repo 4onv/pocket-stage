@@ -182,3 +182,28 @@ body.big{overflow:hidden}
 @media(max-width:800px){#linkForm{max-width:500px;margin:16px auto 0}#url{width:0}#uploadArea{gap:0 18px}}
 @media(max-width:365px){#intro p{display:none}#linkForm{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#uploadArea{align-items:flex-start}
+#examples{display:grid;justify-items:start}
+#getDemo{border:1px solid #7eeee0a1;border-radius:8px;min-height:42px;padding-inline:12px;color:var(--mint);gap:7px;font-size:14px}
+#getDemo i,#report i{width:17px;height:17px}
+#getDemo:hover{background:#102e24}
+#getDemo small{color:#c2d6cb;font-size:12px}
+#nextStep{font-size:14px;color:var(--mint);margin-top:14px}
+#analysis h2{font-size:clamp(29px,2.7vw,46px);line-height:1.1;letter-spacing:-.04em;font-weight:500}
+#summary{font-size:15px;margin:8px 0 14px;overflow-wrap:anywhere}
+#results{border-block:1px solid var(--hair)}
+#results button{width:100%;justify-content:space-between;align-items:center;gap:8px;min-height:44px;text-align:left;font-size:15px;padding:6px 8px}
+#results button+button{border-top:1px solid var(--hair)}
+#results button[aria-pressed=true]{background:#81ffbe16;box-shadow:inset 3px 0 var(--mint)}
+#results span{font-size:14px;font-weight:500;color:var(--mint)}
+#results span.bad{color:#ffca8c}
+#report{margin:14px 0;background:var(--mint);color:#04140b;font-weight:650;font-size:15px;border-radius:8px;min-height:44px;padding:0 17px}
+#side:has(#analysis:not([hidden])){padding-bottom:0}
+#side:has(#analysis:not([hidden])) :is(#linkForm,#examples,#local){display:none}
+#analysis:not([hidden])~#profile{font-size:25px;letter-spacing:-.03em;margin-top:20px}
+#analysis:not([hidden])~#measure{margin-top:5px;font-size:14px}
+#analysis:not([hidden])~#issues{font-size:14px;max-height:149px;margin:10px 0}
+#analysis:not([hidden])~#issues li{padding-block:6px}
+body.scanning #display{pointer-events:none}
+@media(max-width:800px){#report{margin-inline:auto}#analysis{margin-top:5px}#side:has(#analysis:not([hidden])){scroll-margin-top:12px}}
+@media(max-width:365px){#getDemo{padding-inline:9px}#uploadArea{gap:0 10px}}

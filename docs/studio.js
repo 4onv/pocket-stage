@@ -1,9 +1,11 @@
 import {sandboxSource} from './runtime.js';
+import {findings,saveReport} from './report.js';
 const $=id=>document.getElementById(id);
 const sizes=Array.from($('sizes').children,b=>({b,name:b.querySelector('span').firstChild.data,width:+b.dataset.w,height:+b.dataset.h}));
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let selected=2, frame, build=null, worker, timer, watchdog, auto=!reduced.matches, outlines=false;
 const readings=new Map();
+let scanning=false,scanTimer,reportRows=[],resumeAuto=false;
 let awaitingStart=false;
 let link=null, fixed=false;
 const demoRoute=()=>new URLSearchParams(location.search).has('demo');
@@ -24,7 +26,7 @@ function fit(){
 new ResizeObserver(fit).observe($('stage'));
 function schedule(){
   clearTimeout(timer);
-  if(!auto||dialog.open||document.hidden||worker||document.activeElement===$('url'))return;
+  if(scanning||!auto||dialog.open||document.hidden||worker||document.activeElement===$('url'))return;
   timer=setTimeout(()=>{
     select((selected+1)%4,true);
   },2000);
@@ -43,6 +45,7 @@ function select(i,fade=false){
   const size=sizes[i];
   $('device').className=i<2?'phone':i===3?'desktop':'tablet';
   sizes.forEach(({b},k)=>b.setAttribute('aria-pressed',k===i));
+  Array.from($('results').children).forEach((row,k)=>row.setAttribute('aria-pressed',k===i));
   $('profile').textContent=size.name;
   if(link)$('measure').textContent=size.width+' × '+size.height+' · Visual preview only';
   if(build && (!same||!readings.has(i))){
@@ -63,8 +66,70 @@ function setOutlines(on){
   $('outlines').setAttribute('aria-pressed',on);
   if(build)frame.contentWindow.postMessage({kind:'outlines',on},'*');
 }
+function scanMode(active){
+  scanning=active;
+  clearTimeout(scanTimer);
+  document.body.classList.toggle('scanning',active);
+  $('display').inert=active;
+  $('sizes').inert=active;
+  for(const id of ['rotate','restart','expand','outlines'])$(id).disabled=active;
+}
+function drawResults(){
+  $('results').replaceChildren(...sizes.map((s,i)=>{
+    const row=document.createElement('button'),stat=document.createElement('span'),entry=reportRows[i];
+    row.append(s.name,stat);
+    row.disabled=scanning||!entry;
+    row.setAttribute('aria-pressed',i===selected);
+    row.onclick=()=>{rotation(false);select(i);if(matchMedia('(max-width:800px)').matches)$('deck').scrollIntoView({block:'start'})};
+    if(!entry)stat.textContent=scanning?(i===selected?'Checking…':'Waiting'):'Incomplete';
+    else{
+      const n=entry.notes.length;
+      stat.textContent=n?n+' warning'+(n===1?'':'s'):'No warnings';
+      stat.className=n?'bad':'';
+    }
+    return row;
+  }));
+}
+function scanStep(){
+  const i=reportRows.length;
+  $('summary').textContent=build.name+' · Screen '+(i+1)+' of 4';
+  select(i);drawResults();
+  clearTimeout(watchdog);
+  watchdog=setTimeout(failed,9000);
+  scanTimer=setTimeout(()=>{
+    // Request a fresh reading after the resized game has had time to lay out.
+    scanTimer=null;
+    frame.contentWindow.postMessage({kind:'measure'},'*');
+  },850);
+}
+function recordScreen(data,notes){
+  if(scanTimer!==null||selected!==reportRows.length)return;
+  clearTimeout(watchdog);
+  reportRows.push({screen:sizes[selected].name,...data,notes});
+  if(reportRows.length<4){scanStep();return}
+  scanMode(false);
+  const affected=reportRows.filter(r=>r.notes.length).length;
+  $('reportTitle').textContent='Layout report';
+  $('summary').textContent=build.name+' · '+affected+' of 4 screens with warnings';
+  $('report').hidden=false;$('save').disabled=false;
+  drawResults();
+  const first=reportRows.findIndex(r=>r.notes.length);
+  select(first<0?2:first);
+}
+$('report').onclick=()=>saveReport(build.name,reportRows);
 function launch(){
   clearTimeout(watchdog);
+  scanMode(false);
+  const analyze=!!build&&!lesson();
+  $('analysis').hidden=!analyze;
+  $('nextStep').hidden=true;
+  $('report').hidden=true;
+  reportRows=[];
+  if(analyze){
+    rotation(false);selected=0;outlines=true;
+    scanMode(true);
+    $('reportTitle').textContent='Analyzing game';
+  }
   awaitingStart=!!build;
   frame=document.createElement('iframe');
   frame.title=link?'Linked game':build?'Uploaded game':'Play Mosslight';
@@ -91,30 +156,28 @@ function launch(){
   $('name').title=$('name').textContent;
   $('upload').querySelector('span').textContent='Upload game';
   $('save').disabled=true;
-  readings.clear();message();select(selected);
+  readings.clear();message();
+  if(scanning)scanStep();else select(selected);
 }
 function failed(){
   clearTimeout(watchdog);
+  if(scanning){
+    scanMode(false);drawResults();
+    $('reportTitle').textContent='Scan incomplete';
+    $('summary').textContent='Received '+reportRows.length+' of 4 readings. Restart to try again.';
+  }
   awaitingStart=false;
-  $('measure').textContent='This build could not start.';
+  $('measure').textContent='Could not measure this build.';
   $('issues').replaceChildren();
   message('Try a static HTML game with local assets. Use Back to demo to try the example.');
 }
 function showReading(data){
   const s=sizes[selected];
   if(data.width!==s.width||data.height!==s.height||!Array.isArray(data.targets))return;
-  clearTimeout(watchdog);
+  if(!scanning)clearTimeout(watchdog);
   readings.set(selected,{screen:s.name,...data});
-  $('save').disabled=false;
-  const flags=[];
-  if(data.error)flags.push(String(data.error).slice(0,180));
-  if(data.empty)flags.push('No visible game surface detected.');
-  if(data.overflow>1)flags.push(data.overflow+' px of horizontal overflow');
-  if(data.scroll>1)flags.push(data.scroll+' px of vertical scrolling');
-  for(const t of data.targets.slice(0,500)){
-    if(!Array.isArray(t?.flags)||!t.flags.length)continue;
-    flags.push((t.name||'Control')+' ('+t.w+' × '+t.h+' px) — '+t.flags.join(', '));
-  }
+  $('save').disabled=scanning;
+  const flags=findings(data);
   $('measure').textContent=s.width+' × '+s.height+' · '+data.targets.length+' HTML control'+(data.targets.length===1?'':'s');
   const items=[];
   function note(text,ok=false){
@@ -127,6 +190,7 @@ function showReading(data){
   if(data.canvas)note('Check canvas controls by playing the game.');
   $('issues').replaceChildren(...items);
   if(lesson())describeLesson(data);
+  if(scanning)recordScreen(data,flags);
 }
 function describeLesson(data){
   $('repair').textContent=fixed?'Restore the bug':'Center the Play button';
@@ -170,16 +234,18 @@ function importGame(file,guided=false){
     $('preview').disabled=false;
     $('upload').querySelector('span').textContent='Upload game';
     if(data.error){message(data.error);schedule();return}
+    if(!build)resumeAuto=auto;
     link=null;fixed=false;$('url').value='';
     build={...data,name:guided?'Mosslight · Menu test':file.name,lesson:guided};outlines=guided;
     if(guided){selected=0;rotation(false)}else cleanRoute();
     launch();
-    if(matchMedia('(max-width:800px)').matches)$('deck').scrollIntoView({block:'start'});
+    if(matchMedia('(max-width:800px)').matches)$(guided?'deck':'side').scrollIntoView({block:'start'});
   }
   worker.onmessage=e=>finish(e.data);
   worker.onerror=()=>finish({error:'Could not open the file. Reload and try again.'});
   worker.postMessage(file);
 }
+$('getDemo').onclick=()=>{$('nextStep').hidden=false;message()};
 $('upload').onclick=()=>$('file').click();
 $('file').onchange=e=>{importGame(e.target.files[0]);e.target.value=''};
 window.addEventListener('dragover',e=>{
@@ -205,7 +271,7 @@ $('guide').onclick=()=>{dialog.showModal();schedule()};
 $('close').onclick=()=>dialog.close();
 dialog.onclose=schedule;
 $('back').onclick=()=>{
-  if(lesson()){selected=2;rotation(!reduced.matches)}
+  if(build){selected=2;rotation(resumeAuto&&!reduced.matches)}
   cleanRoute();link=null;build=null;$('url').value='';launch();
   $('deck').scrollIntoView({block:'nearest'});
 };

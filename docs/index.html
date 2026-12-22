@@ -7,8 +7,8 @@
 <title>PocketStage — Playtest your HTML5 game</title>
 <link rel="preload" href="assets/sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/forest.png" as="image">
-<link rel="stylesheet" href="style.css">
-<script type="module" src="studio.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script type="module" src="studio.js?v=3"></script>
 </head>
 <body>
 <header>
@@ -47,6 +47,12 @@
     </div>
     <div id="checks" hidden>
       <button id="back"><i aria-hidden="true" style="--icon:url(icons/arrow-left.svg)"></i> Back to demo</button>
+      <section id="analysis" hidden aria-label="Four-screen analysis">
+        <h2 id="reportTitle" role="status">Analyzing game</h2>
+        <p id="summary"></p>
+        <div id="results"></div>
+        <button id="report" hidden><i aria-hidden="true" style="--icon:url(icons/download-simple.svg)"></i>Download report</button>
+      </section>
       <h1 id="profile">iPad</h1>
       <p id="measure" role="status"></p>
       <ul id="issues"></ul>
@@ -70,8 +76,12 @@
     <div id="uploadArea">
       <input id="file" type="file" accept=".zip,.html,.htm,application/zip,text/html" hidden>
       <button id="upload"><i aria-hidden="true" style="--icon:url(icons/upload-simple.svg)"></i><span>Upload game</span></button>
-      <a href="?demo" id="tryDemo"><i aria-hidden="true" style="--icon:url(icons/play-fill.svg)"></i>Try a broken menu</a>
+      <div id="examples">
+        <a href="?demo" id="tryDemo"><i aria-hidden="true" style="--icon:url(icons/play-fill.svg)"></i>Try a broken menu</a>
+        <a id="getDemo" href="./Mosslight-broken.zip" download="Mosslight-broken.zip"><i aria-hidden="true" style="--icon:url(icons/download-simple.svg)"></i>Demo <small>Game ZIP</small></a>
+      </div>
     </div>
+    <p id="nextStep" role="status" hidden>Choose <strong>Upload game</strong> and select <strong>Mosslight-broken.zip</strong> from your downloads.</p>
     <div id="error" role="alert" hidden></div>
     <p id="local">Drop HTML or ZIP files to test locally. Only open games you trust.</p>
   </section>
@@ -85,12 +95,12 @@
   <p>Some sites block embedding or need sign-in, storage or special permissions. Use a local build if the screen is blank. For a guided example, <a href="?demo">try a broken menu</a>.</p>
   <h3>Load a web game</h3>
   <p>Choose a self-contained HTML file or a ZIP with <code>index.html</code> and its assets. Your browser opens the game locally. Only run builds you trust.</p>
-  <p>Want a game to try? <a href="./Mosslight.zip" download>Download Mosslight</a> and drop the ZIP onto PocketStage.</p>
+  <p>Use <a href="./Mosslight-broken.zip" download>Demo</a> to download a deliberately broken game. Choose Upload game and select the ZIP. Compare it with <a href="./Mosslight.zip" download>the original Mosslight</a>.</p>
   <p>Up to 25 MB per file and 60 MB unpacked. Use a static build with local assets. Server APIs, external libraries, storage and some game engines may not work here.</p>
   <h3>Try each size</h3>
   <p>Select a screen to resize the running game. Auto-switch changes the size every 2 seconds. Playing the demo or a local game resets the timer. Pause to hold one size. These are browser sizes, not hardware emulators.</p>
   <h3>Check your controls</h3>
-  <p>After uploading, turn on control outlines. Red marks clipped, unnamed or small HTML controls. The 40 px guide is a suggestion. Playtest canvas controls and real touch response yourself.</p>
+  <p>Uploads run through four screen sizes. Download report saves an offline HTML summary of the initial scan. Pick a row to inspect live. Red outlines mark clipped, unnamed or small HTML controls. The 40 px guide is a suggestion. Playtest canvas controls and real touch response yourself.</p>
   <p>Use the download button to save a JSON file with the latest measurements for each size you visited. For scripted replay and screenshots, explore the <a href="./reports.html" target="_blank" rel="noopener">example reports</a>.</p>
   <p><a href="./credits.txt" target="_blank" rel="noopener">Credits and licenses</a></p>
 </dialog>
