@@ -7,8 +7,8 @@
 <title>PocketStage — Playtest your HTML5 game</title>
 <link rel="preload" href="assets/sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/forest.png" as="image">
-<link rel="stylesheet" href="style.css?v=3">
-<script type="module" src="studio.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=4">
+<script type="module" src="studio.js?v=4"></script>
 </head>
 <body>
 <header>
@@ -28,6 +28,7 @@
         <span id="gameName"><i aria-hidden="true" style="--icon:url(icons/game-controller.svg)"></i><span id="name">Mosslight</span><span id="demo">Demo</span></span>
         <div class="actions">
           <button id="rotate" title="Pause auto-switch"><i aria-hidden="true" style="--icon:url(icons/pause-fill.svg)"></i><span>Auto-switch</span></button>
+          <button id="colors" hidden aria-pressed="true" title="Match the background to the game"><span aria-hidden="true"></span>Game colors</button>
           <button id="restart" aria-label="Restart game" title="Restart game"><i aria-hidden="true" style="--icon:url(icons/arrow-clockwise.svg)"></i></button>
           <button id="expand" aria-label="Expand preview" title="Expand preview"><i aria-hidden="true" style="--icon:url(icons/arrows-out.svg)"></i></button>
         </div>
@@ -98,7 +99,8 @@
   <p>Use <a href="./Mosslight-broken.zip" download>Demo</a> to download a deliberately broken game. Choose Upload game and select the ZIP. Compare it with <a href="./Mosslight.zip" download>the original Mosslight</a>.</p>
   <p>Up to 25 MB per file and 60 MB unpacked. Use a static build with local assets. Server APIs, external libraries, storage and some game engines may not work here.</p>
   <h3>Try each size</h3>
-  <p>Select a screen to resize the running game. Auto-switch changes the size every 2 seconds. Playing the demo or a local game resets the timer. Pause to hold one size. These are browser sizes, not hardware emulators.</p>
+  <p>Auto-switch changes the preview every 2 seconds on the homepage and for links. Uploaded games stay on the size you select. A separate, temporary copy checks the opening layout in the background.</p>
+  <p>Game colors matches the backdrop to artwork and colors detected locally in an uploaded game. Toggle it off for the original green background. The screen sizes are browser viewports, not hardware emulators.</p>
   <h3>Check your controls</h3>
   <p>Uploads run through four screen sizes. Download report saves an offline HTML summary of the initial scan. Pick a row to inspect live. Red outlines mark clipped, unnamed or small HTML controls. The 40 px guide is a suggestion. Playtest canvas controls and real touch response yourself.</p>
   <p>Use the download button to save a JSON file with the latest measurements for each size you visited. For scripted replay and screenshots, explore the <a href="./reports.html" target="_blank" rel="noopener">example reports</a>.</p>

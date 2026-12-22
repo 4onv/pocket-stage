@@ -1,11 +1,12 @@
-import {sandboxSource} from './runtime.js';
+import {sandboxSource} from './runtime.js?v=4';
 import {findings,saveReport} from './report.js';
 const $=id=>document.getElementById(id);
 const sizes=Array.from($('sizes').children,b=>({b,name:b.querySelector('span').firstChild.data,width:+b.dataset.w,height:+b.dataset.h}));
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let selected=2, frame, build=null, worker, timer, watchdog, auto=!reduced.matches, outlines=false;
 const readings=new Map();
-let scanning=false,scanTimer,reportRows=[],resumeAuto=false;
+let scanner,scanTimer,scanTimeout,reportRows=[],resumeAuto=false;
+let gameColors=true,palette=null;
 let awaitingStart=false;
 let link=null, fixed=false;
 const demoRoute=()=>new URLSearchParams(location.search).has('demo');
@@ -26,7 +27,7 @@ function fit(){
 new ResizeObserver(fit).observe($('stage'));
 function schedule(){
   clearTimeout(timer);
-  if(scanning||!auto||dialog.open||document.hidden||worker||document.activeElement===$('url'))return;
+  if(build||!auto||dialog.open||document.hidden||worker||document.activeElement===$('url'))return;
   timer=setTimeout(()=>{
     select((selected+1)%4,true);
   },2000);
@@ -66,22 +67,34 @@ function setOutlines(on){
   $('outlines').setAttribute('aria-pressed',on);
   if(build)frame.contentWindow.postMessage({kind:'outlines',on},'*');
 }
-function scanMode(active){
-  scanning=active;
-  clearTimeout(scanTimer);
-  document.body.classList.toggle('scanning',active);
-  $('display').inert=active;
-  $('sizes').inert=active;
-  for(const id of ['rotate','restart','expand','outlines'])$(id).disabled=active;
+function paint(){
+  const style=document.body.style;
+  document.body.classList.toggle('matched',!!palette&&gameColors);
+  $('colors').hidden=!palette;
+  $('colors').setAttribute('aria-pressed',gameColors);
+  for(const [i,key] of ['--game-hue','--accent-hue'].entries()){
+    if(palette)style.setProperty(key,palette[i]);else style.removeProperty(key);
+  }
+}
+$('colors').onclick=()=>{gameColors=!gameColors;paint()};
+function stopScan(){
+  clearTimeout(scanTimer);clearTimeout(scanTimeout);
+  scanner?.remove();scanner=null;
+}
+function incomplete(){
+  stopScan();drawResults();
+  $('reportTitle').textContent='Scan incomplete';
+  $('summary').textContent='Received '+reportRows.length+' of 4 readings. Restart to try again.';
+  $('save').disabled=!readings.size;
 }
 function drawResults(){
   $('results').replaceChildren(...sizes.map((s,i)=>{
     const row=document.createElement('button'),stat=document.createElement('span'),entry=reportRows[i];
     row.append(s.name,stat);
-    row.disabled=scanning||!entry;
+    row.disabled=!entry;
     row.setAttribute('aria-pressed',i===selected);
     row.onclick=()=>{rotation(false);select(i);if(matchMedia('(max-width:800px)').matches)$('deck').scrollIntoView({block:'start'})};
-    if(!entry)stat.textContent=scanning?(i===selected?'Checking…':'Waiting'):'Incomplete';
+    if(!entry)stat.textContent=scanner?(i===reportRows.length?'Checking…':'Waiting'):'Incomplete';
     else{
       const n=entry.notes.length;
       stat.textContent=n?n+' warning'+(n===1?'':'s'):'No warnings';
@@ -93,41 +106,56 @@ function drawResults(){
 function scanStep(){
   const i=reportRows.length;
   $('summary').textContent=build.name+' · Screen '+(i+1)+' of 4';
-  select(i);drawResults();
-  clearTimeout(watchdog);
-  watchdog=setTimeout(failed,9000);
+  scanner.width=sizes[i].width;scanner.height=sizes[i].height;
+  drawResults();
+  clearTimeout(scanTimeout);
+  scanTimeout=setTimeout(incomplete,9000);
   scanTimer=setTimeout(()=>{
     // Request a fresh reading after the resized game has had time to lay out.
     scanTimer=null;
-    frame.contentWindow.postMessage({kind:'measure'},'*');
+    scanner.contentWindow.postMessage({kind:'measure'},'*');
   },850);
 }
-function recordScreen(data,notes){
-  if(scanTimer!==null||selected!==reportRows.length)return;
-  clearTimeout(watchdog);
-  reportRows.push({screen:sizes[selected].name,...data,notes});
+function startScan(){
+  // Keep the interactive viewport and its game state independent of the report.
+  scanner=document.createElement('iframe');
+  scanner.id='scanFrame';scanner.title='Layout analysis';
+  scanner.setAttribute('sandbox','allow-scripts');
+  scanner.setAttribute('aria-hidden','true');scanner.inert=true;
+  scanner.referrerPolicy='no-referrer';
+  scanner.srcdoc=sandboxSource();
+  scanner.dataset.starting='yes';
+  document.body.append(scanner);
+  scanStep();
+}
+function recordScreen(data){
+  const i=reportRows.length,s=sizes[i];
+  if(scanTimer!==null||data?.width!==s.width||data.height!==s.height||!Array.isArray(data.targets))return;
+  const entry={...data,screen:s.name,notes:findings(data)};
+  reportRows.push(entry);
+  if(!readings.has(i))readings.set(i,entry);
   if(reportRows.length<4){scanStep();return}
-  scanMode(false);
+  stopScan();
   const affected=reportRows.filter(r=>r.notes.length).length;
-  $('reportTitle').textContent='Layout report';
+  $('reportTitle').textContent='Opening layout report';
   $('summary').textContent=build.name+' · '+affected+' of 4 screens with warnings';
   $('report').hidden=false;$('save').disabled=false;
   drawResults();
-  const first=reportRows.findIndex(r=>r.notes.length);
-  select(first<0?2:first);
 }
 $('report').onclick=()=>saveReport(build.name,reportRows);
 function launch(){
   clearTimeout(watchdog);
-  scanMode(false);
+  stopScan();
   const analyze=!!build&&!lesson();
+  $('rotate').hidden=!!build;
+  palette=build?.palette||null;
+  paint();
   $('analysis').hidden=!analyze;
   $('nextStep').hidden=true;
   $('report').hidden=true;
   reportRows=[];
   if(analyze){
-    rotation(false);selected=0;outlines=true;
-    scanMode(true);
+    rotation(false);outlines=true;
     $('reportTitle').textContent='Analyzing game';
   }
   awaitingStart=!!build;
@@ -157,15 +185,12 @@ function launch(){
   $('upload').querySelector('span').textContent='Upload game';
   $('save').disabled=true;
   readings.clear();message();
-  if(scanning)scanStep();else select(selected);
+  select(selected);
+  if(analyze)startScan();
 }
 function failed(){
   clearTimeout(watchdog);
-  if(scanning){
-    scanMode(false);drawResults();
-    $('reportTitle').textContent='Scan incomplete';
-    $('summary').textContent='Received '+reportRows.length+' of 4 readings. Restart to try again.';
-  }
+  if(scanner)incomplete();
   awaitingStart=false;
   $('measure').textContent='Could not measure this build.';
   $('issues').replaceChildren();
@@ -174,11 +199,11 @@ function failed(){
 function showReading(data){
   const s=sizes[selected];
   if(data.width!==s.width||data.height!==s.height||!Array.isArray(data.targets))return;
-  if(!scanning)clearTimeout(watchdog);
+  clearTimeout(watchdog);
   readings.set(selected,{screen:s.name,...data});
-  $('save').disabled=scanning;
+  $('save').disabled=!!scanner;
   const flags=findings(data);
-  $('measure').textContent=s.width+' × '+s.height+' · '+data.targets.length+' HTML control'+(data.targets.length===1?'':'s');
+  $('measure').textContent=(lesson()?'':'Live · ')+s.width+' × '+s.height+' · '+data.targets.length+' HTML control'+(data.targets.length===1?'':'s');
   const items=[];
   function note(text,ok=false){
     const li=document.createElement('li'),sym=document.createElement('i');
@@ -186,11 +211,10 @@ function showReading(data){
     if(ok)li.className='ok';
     items.push(li);
   }
-  if(flags.length)flags.forEach(f=>note(f));else note('No layout warnings at this size.',true);
+  if(flags.length)flags.forEach(f=>note(f));else if(!data.canvas||data.targets.length)note('No layout warnings at this size.',true);
   if(data.canvas)note('Check canvas controls by playing the game.');
   $('issues').replaceChildren(...items);
   if(lesson())describeLesson(data);
-  if(scanning)recordScreen(data,flags);
 }
 function describeLesson(data){
   $('repair').textContent=fixed?'Restore the bug':'Center the Play button';
@@ -209,13 +233,26 @@ $('repair').onclick=()=>{
   describeLesson();
 };
 window.addEventListener('message',e=>{
+  if(scanner&&e.source===scanner.contentWindow&&e.origin==='null'){
+    if(e.data?.kind==='ready'&&scanner.dataset.starting){
+      delete scanner.dataset.starting;
+      scanner.contentWindow.postMessage({kind:'start',entry:build.entry,files:build.files},'*');
+    }else if(e.data?.kind==='measurement')recordScreen(e.data.data);
+    else if(e.data?.kind==='failed')incomplete();
+    return;
+  }
   if(e.source!==frame?.contentWindow||!e.data)return;
   if(e.data.kind==='played'){schedule();return}
   if(!build||e.origin!=='null')return;
   if(e.data.kind==='ready'&&awaitingStart){
     awaitingStart=false;
-    frame.contentWindow.postMessage({kind:'start',entry:build.entry,files:build.files,lesson:lesson(),fixed},'*');
+    frame.contentWindow.postMessage({kind:'start',entry:build.entry,files:build.files,lesson:lesson(),fixed,colors:!lesson()},'*');
     setOutlines(outlines);
+  }else if(e.data.kind==='colors'&&!lesson()){
+    const hues=e.data.hues;
+    if(Array.isArray(hues)&&hues.length===2&&hues.every(n=>Number.isInteger(n)&&n>=0&&n<360)){
+      palette=build.palette=hues;paint();
+    }
   }else if(e.data.kind==='measurement'&&e.data.data)showReading(e.data.data);
   else if(e.data.kind==='failed')failed();
 });
@@ -237,7 +274,8 @@ function importGame(file,guided=false){
     if(!build)resumeAuto=auto;
     link=null;fixed=false;$('url').value='';
     build={...data,name:guided?'Mosslight · Menu test':file.name,lesson:guided};outlines=guided;
-    if(guided){selected=0;rotation(false)}else cleanRoute();
+    selected=0;
+    if(guided)rotation(false);else cleanRoute();
     launch();
     if(matchMedia('(max-width:800px)').matches)$(guided?'deck':'side').scrollIntoView({block:'start'});
   }

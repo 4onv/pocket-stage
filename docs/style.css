@@ -189,7 +189,7 @@ body.big{overflow:hidden}
 #getDemo:hover{background:#102e24}
 #getDemo small{color:#c2d6cb;font-size:12px}
 #nextStep{font-size:14px;color:var(--mint);margin-top:14px}
-#analysis h2{font-size:clamp(29px,2.7vw,46px);line-height:1.1;letter-spacing:-.04em;font-weight:500}
+#analysis h2{font-size:clamp(25px,2.5vw,42px);line-height:1.1;letter-spacing:-.04em;font-weight:500}
 #summary{font-size:15px;margin:8px 0 14px;overflow-wrap:anywhere}
 #results{border-block:1px solid var(--hair)}
 #results button{width:100%;justify-content:space-between;align-items:center;gap:8px;min-height:44px;text-align:left;font-size:15px;padding:6px 8px}
@@ -204,6 +204,32 @@ body.big{overflow:hidden}
 #analysis:not([hidden])~#measure{margin-top:5px;font-size:14px}
 #analysis:not([hidden])~#issues{font-size:14px;max-height:149px;margin:10px 0}
 #analysis:not([hidden])~#issues li{padding-block:6px}
-body.scanning #display{pointer-events:none}
+#scanFrame{position:fixed;left:-10000px;top:0;opacity:0;pointer-events:none}
+.actions #colors{width:auto;padding-inline:8px;gap:9px;font-size:13px}
+#colors span{width:15px;height:15px;border-radius:50%;border:1px solid #fff9;background:linear-gradient(130deg,hsl(var(--game-hue,153) 72% 48%) 50%,hsl(var(--accent-hue,153) 88% 80%) 50%)}
+#colors[aria-pressed=false] span{filter:grayscale(1);opacity:.6}
+body.matched{
+  --mint:hsl(var(--accent-hue) 84% 79%);
+  --page:hsl(var(--game-hue) 36% 3%);
+  --sub:#d1d4da;
+  --backdrop:
+    linear-gradient(90deg,#fff1 1px,transparent 1px) center/116px 116px,
+    linear-gradient(#fff1 1px,transparent 1px) center/116px 116px,
+    radial-gradient(ellipse 55% 78% at 31% 49%,hsl(var(--game-hue) 68% 26%),transparent 92%),
+    radial-gradient(ellipse 37% 56% at 15% 74%,hsl(var(--accent-hue) 68% 16%),transparent),
+    var(--page);
+  background:var(--page);
+}
+.matched:before,.matched.big #deck{inset:0;background:var(--backdrop)}
+.matched #sizes button{background:hsl(var(--game-hue) 28% 8% / .92)}
+.matched #sizes small,.matched #gameName{color:#dbdfe6}
+.matched #sizes button[aria-pressed=true],.matched #results button[aria-pressed=true]{background:hsl(var(--game-hue) 45% 15%)}
+.matched #sizes button[aria-pressed=true] small{color:var(--mint)}
+.matched #sizes button:hover{border-color:var(--mint)}
+.matched #report{color:#080d11}
+.matched #report:hover{filter:brightness(1.08)}
+.matched #issues .ok i,.matched #results span:not(.bad){color:#90ebbc}
+@media(max-width:800px){.matched:before,.matched.big #deck{background-position:center,center,40% 18%,center,center}}
+@media(max-width:550px){.actions #colors{font-size:12px;padding-inline:3px;gap:5px}}
 @media(max-width:800px){#report{margin-inline:auto}#analysis{margin-top:5px}#side:has(#analysis:not([hidden])){scroll-margin-top:12px}}
 @media(max-width:365px){#getDemo{padding-inline:9px}#uploadArea{gap:0 10px}}

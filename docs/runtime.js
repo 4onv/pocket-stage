@@ -1,5 +1,6 @@
+import {gamePalette} from './palette.js';
 // Only the sandboxed frame unpacks the virtual URLs and executes game code.
-function launch(){
+function launch(gamePalette){
   const send=data=>parent.postMessage(data,'*');
   const policy=document.querySelector('meta[http-equiv]').outerHTML;
   const mime={js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp3:'audio/mpeg',ogg:'audio/ogg',wav:'audio/wav',mp4:'video/mp4',webm:'video/webm',woff2:'font/woff2',ttf:'font/ttf',woff:'font/woff',wasm:'application/wasm'};
@@ -125,6 +126,15 @@ function launch(){
       const guide=document.createElement('style');
       guide.textContent='[data-pocket-guide]{outline:3px solid #77ffc4!important;outline-offset:-2px!important}[data-pocket-guide=bad]{outline-color:#ff5e58!important}';
       document.head.append(guide);
+      if(e.data.colors){
+        const sample=async()=>{
+          const hues=await gamePalette().catch(()=>null);
+          if(hues)send({kind:'colors',hues});
+        };
+        // Include delayed styles, fonts and canvas artwork without tracking gameplay.
+        setTimeout(sample,250);
+        setTimeout(sample,1400);
+      }
       measure();addEventListener('resize',measure);setInterval(measure,400);
     }catch{send({kind:'failed'})}
   };
@@ -132,5 +142,5 @@ function launch(){
 }
 export function sandboxSource(){
   const policy="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: data:; style-src 'unsafe-inline' blob: data:; img-src blob: data:; media-src blob: data:; font-src blob: data:; connect-src blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'";
-  return '<!doctype html><meta http-equiv="Content-Security-Policy" content="'+policy+'"><script>('+launch.toString()+')()<\/script>';
+  return '<!doctype html><meta http-equiv="Content-Security-Policy" content="'+policy+'"><script>('+launch.toString()+')('+gamePalette.toString()+')<\/script>';
 }
