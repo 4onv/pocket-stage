@@ -36,8 +36,15 @@ const url=process.argv[2] || 'https://4onv.github.io/pocket-stage/';
     await frame('#light').click();
     await q('[data-w="1024"]').click();
     assert.match(await frame('#points').innerText(),/1 \/ 8/);
+    await page.clock.install();
     await q('#back').click();
-    await q('[data-w="1440"][aria-pressed=true]').waitFor({timeout:6500});
+    await page.clock.fastForward(1500);
+    assert.equal(await q('[data-w][aria-pressed=true]').getAttribute('data-w'),'1024');
+    await page.clock.fastForward(550);
+    assert.equal(await q('[data-w][aria-pressed=true]').getAttribute('data-w'),'1440');
+    await q('#rotate').click();
+    await page.clock.fastForward(2500);
+    assert.equal(await q('[data-w][aria-pressed=true]').getAttribute('data-w'),'1440');
     assert.deepEqual(errors,[]);
     console.log('Passed link input, all four viewport dimensions, persistent state, menu regression, recovery and auto-switch.');
   } finally {await browser.close()}

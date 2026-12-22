@@ -27,7 +27,7 @@ function schedule(){
   if(!auto||dialog.open||document.hidden||worker||document.activeElement===$('url'))return;
   timer=setTimeout(()=>{
     select((selected+1)%4,true);
-  },4000);
+  },2000);
 }
 function rotation(on){
   auto=on;
@@ -51,7 +51,7 @@ function select(i,fade=false){
   }
   fit();
   if(build)frame.contentWindow?.postMessage({kind:'measure'},'*');
-  if(!reduced.matches)$('device').animate([{opacity:fade?.18:.6},{opacity:1}],{duration:fade?720:200,easing:'ease-out'});
+  if(!reduced.matches)$('device').animate([{opacity:fade?.18:.6},{opacity:1}],{duration:fade?260:110,easing:'ease-out'});
   schedule();
 }
 function message(text=''){
