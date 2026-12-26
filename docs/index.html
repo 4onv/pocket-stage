@@ -8,8 +8,8 @@
 <link rel="preload" href="assets/sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/forest.png" as="image">
 <link rel="stylesheet" href="style.css?v=4">
-<link rel="stylesheet" href="bench.css?v=5">
-<script type="module" src="studio.js?v=5"></script>
+<link rel="stylesheet" href="bench.css?v=6">
+<script type="module" src="studio.js?v=6"></script>
 </head>
 <body>
 <header>
@@ -97,7 +97,14 @@
             <div class="line"><button class="primary" id="chooseFix">Upload revision</button>
               <a id="reference" href="./Mosslight-fixed.zip" download>Download fixed demo ↓</a></div>
             <input type="file" accept=".html,.htm,.zip" id="revision" hidden>
-            <div id="diff"></div><div class="line"><button id="saveDiff" hidden>Export comparison</button><button id="loadRevision" hidden>Open revision</button></div>
+            <button id="compareDemo" hidden>Test the fixed demo</button>
+            <div id="diff"></div>
+            <div id="proof" hidden>
+              <p id="runHint"></p>
+              <button id="verifyRun" hidden>Replay both builds</button>
+              <div id="proofRows"></div>
+              <div class="line"><button id="evidence">Save HTML report</button><button id="saveDiff" hidden>Export JSON</button><button id="loadRevision" hidden>Open revision</button></div>
+            </div>
             <p>Same four opening sizes and 40 px rule. Review renamed or removed controls separately.</p>
           </section>
           <p id="progress" role="status" hidden></p>
@@ -116,6 +123,7 @@
       <div id="lesson" hidden>
         <button id="repair">Center the Play button</button>
         <p id="explain"></p>
+        <a href="?test" id="fullTest">Run the full four-screen test →</a>
       </div>
       <div id="remote" hidden>
         <p>Link previews show the game at each size. To measure controls, open the HTML or ZIP.</p>
@@ -138,7 +146,7 @@
         <a id="getDemo" href="./Mosslight-broken.zip" download="Mosslight-broken.zip"><i aria-hidden="true" style="--icon:url(icons/download-simple.svg)"></i>Demo <small>Game ZIP</small></a>
       </div>
     </div>
-    <p id="nextStep" role="status" hidden>Choose <strong>Upload game</strong> and select <strong>Mosslight-broken.zip</strong> from your downloads.</p>
+    <p id="nextStep" role="status" hidden>Choose <strong>Upload game</strong> and select <strong>Mosslight-broken.zip</strong> from your downloads. <a href="?test">Or run the full test here.</a></p>
     <div id="error" role="alert" hidden></div>
     <p id="local">Drop HTML or ZIP files to test locally. Only open games you trust.</p>
   </section>
@@ -164,7 +172,8 @@
   <p>Widths tests a separate copy of the opening layout. Choose adjacent widths to see a change in your current live game. Timing measures browser frame intervals and time to first layout. Other running tests can affect these numbers.</p>
   <p>To record from the opening menu, choose Replay, then Record. Click in the game or use arrow keys, WASD, Enter, Space or Escape. Stop, then replay on four screens. Save the run before switching builds. A restart or a new build clears the session.</p>
   <h3>Check a fix</h3>
-  <p>In Compare, upload a revised file. Expand a row to review individual changes. Open revision starts a fresh test. For the sample, download the fixed ZIP in Compare.</p>
+  <p>In Compare, upload a revised file. If you recorded a run, replay both builds and save the HTML report to review layout and interaction changes together. Open revision starts a fresh test.</p>
+  <p><a href="?test">Open the full sample test</a> and choose Compare to try a fixed revision without downloading either file.</p>
   <p>Use the download icon to save your latest measurements as JSON. For command-line reports with screenshots, explore the <a href="./reports.html" target="_blank" rel="noopener">example reports</a>.</p>
   <p><a href="./credits.txt" target="_blank" rel="noopener">Credits and licenses</a></p>
 </dialog>

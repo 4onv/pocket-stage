@@ -41,6 +41,19 @@ iframe.probe{position:fixed;left:-20000px;top:0;border:0;pointer-events:none;opa
 #checkpoints button{display:inline-flex;margin:8px 5px 0 0}
 #logs{max-height:88px;font:13px/1.5 monospace;margin-bottom:7px}
 #cancelJob{margin-bottom:10px}
+#fullTest,#nextStep a{justify-content:flex-start;color:var(--mint);min-height:42px;font-size:15px}
+#proofRows{overflow:auto;max-height:250px}
+#proofRows:not(:empty){margin-top:14px}
+#proofRows h3{margin:0}
+#proof:not([hidden]) .line{gap:6px}
+#workspace #proof .line button{padding:6px 9px}
+#compare #diff,#compare #proofRows{max-height:none;overflow:visible}
+#compare:has(#proofRows:not(:empty)) #diff details{display:none}
+#proofRows .paired{display:grid;text-align:right;font-size:13px;line-height:1.45}
+#proofRows .paired span{font-variant-numeric:tabular-nums}
+#compare:has(#proofRows:not(:empty)) #verifyRun{min-height:36px}
+#proofRows details p{margin:6px}
+@media(max-width:800px){#fullTest,#nextStep a{justify-content:center}}
 #display .targetMark,#display .safeMark{position:absolute;pointer-events:none;z-index:2;border:2px dashed #ffda86;box-shadow:0 0 0 4000px #b7532033}
 #display .targetMark{border:2px solid #fff38a;box-shadow:0 0 0 4000px #02110d8c,0 0 20px #ffe78e99;border-radius:5px}
 @media(min-width:801px){body:not(.big) #deck:has(+ #side #bench:not([hidden])){position:sticky;top:16px}}

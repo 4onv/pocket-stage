@@ -1,5 +1,5 @@
 import {sandboxSource} from './runtime.js?v=5';
-import {workbench} from './bench.js?v=5';
+import {workbench} from './bench.js?v=6';
 import {findings,saveReport} from './report.js?v=5';
 const $=id=>document.getElementById(id);
 const sizes=Array.from($('sizes').children,b=>({b,name:b.querySelector('span').firstChild.data,width:+b.dataset.w,height:+b.dataset.h}));
@@ -12,13 +12,14 @@ let awaitingStart=false;
 let link=null, fixed=false;
 const demoRoute=()=>new URLSearchParams(location.search).has('demo');
 const lesson=()=>!!build?.lesson;
-const cleanRoute=()=>{if(demoRoute())history.replaceState(null,'',location.pathname)};
+const testRoute=()=>new URLSearchParams(location.search).has('test');
+const cleanRoute=()=>{if(demoRoute()||testRoute())history.replaceState(null,'',location.pathname)};
 const dialog=document.querySelector('dialog');
 const icon=(btn,name)=>btn.querySelector('i').style.setProperty('--icon','url(icons/'+name+'.svg)');
 let custom=null;
 const viewport=()=>custom||sizes[selected];
 const lab=workbench({sizes,viewport,build:()=>build,rows:()=>reportRows,post:data=>frame.contentWindow.postMessage(data,'*'),
-  replace:next=>{build=next;custom=null;selected=0;launch()},
+  replace:next=>{build=next;custom=null;selected=0;cleanRoute();launch()},
   resize:(width,height)=>select(-1,false,{width,height,name:'Custom'})});
 function fit(){
   const {width,height}=viewport();
@@ -145,7 +146,7 @@ function recordScreen(data){
   if(reportRows.length<4){scanStep();return}
   stopScan();
   const affected=reportRows.filter(r=>r.notes.length).length;
-  if(!$('compare').hidden)$('baseline').textContent='Original · '+build.name;
+  if(!$('compare').hidden)lab.baseline();
   $('reportTitle').textContent='Opening layout report';
   $('summary').textContent=build.name+' · '+affected+' of 4 screens with warnings';
   $('report').hidden=false;$('save').disabled=false;
@@ -268,7 +269,7 @@ window.addEventListener('message',e=>{
   else if(e.data.kind==='failed')failed();
   else if(!lesson())lab.event(e.data);
 });
-function importGame(file,guided=false){
+function importGame(file,guided=false,sample=false){
   if(!file||worker)return;
   clearTimeout(timer);message();
   $('upload').disabled=true;
@@ -285,9 +286,9 @@ function importGame(file,guided=false){
     if(data.error){message(data.error);schedule();return}
     if(!build)resumeAuto=auto;
     link=null;fixed=false;$('url').value='';
-    build={...data,name:guided?'Mosslight · Menu test':file.name,lesson:guided};outlines=guided;
+    build={...data,name:guided?'Mosslight · Menu test':file.name,lesson:guided,sample};outlines=guided;
     selected=0;custom=null;
-    if(guided)rotation(false);else cleanRoute();
+    if(guided)rotation(false);else if(!sample)cleanRoute();
     launch();
     if(matchMedia('(max-width:800px)').matches)$(guided?'deck':'side').scrollIntoView({block:'start'});
   }
@@ -372,9 +373,9 @@ $('sampleLink').onclick=e=>{
   $('url').focus();
 };
 rotation(auto);launch();
-if(demoRoute()){
-  const token=frame;
-  fetch('./Mosslight.zip').then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{
-    if(token===frame&&!worker)importGame(new File([blob],'Mosslight.zip'),true);
+if(demoRoute()||testRoute()){
+  const token=frame,sample=testRoute(),file=sample?'Mosslight-broken.zip':'Mosslight.zip';
+  fetch('./'+file).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{
+    if(token===frame&&!worker)importGame(new File([blob],file),!sample,sample);
   }).catch(()=>{if(token===frame)message('The demo did not load. Reload to try again.')});
 }

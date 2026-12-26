@@ -113,7 +113,8 @@ export function compareRows(a,b){
   for(const [key,t] of next)if(!prev.has(key))added.push(t.name||t.id||'Unnamed');
   for(const [key,msg] of before)(after.has(key)?remain:cleared).push(msg);
   for(const [key,msg] of after)if(!before.has(key))introduced.push(msg);
-  return {screen:a.screen,before:a.notes,after:b.notes,missing,added,cleared,introduced,remain};
+  const limited=!!(a.error||b.error||a.empty||b.empty||!a.targets.length||!b.targets.length);
+  return {screen:a.screen,width:a.width,height:a.height,limited,before:a.notes,after:b.notes,missing,added,cleared,introduced,remain};
 }
 export async function sweep(measure,height,progress){
   const samples=new Map(),edges=[];

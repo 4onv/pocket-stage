@@ -2,6 +2,8 @@
 
 ## Try PocketStage in your browser
 
+[Run the full sample without downloading a ZIP](https://4onv.github.io/pocket-stage/?test). Choose Compare, Test the fixed demo, then Replay both builds. The small phone should change from 0 to 2 delivered inputs. Save HTML report exports both the layout and replay results for offline review. For your own game, record a sequence in Replay before comparing a revision. Run `node revision-test.cjs https://4onv.github.io/pocket-stage/` to check this workflow.
+
 [Open the tester](https://4onv.github.io/pocket-stage/) and choose Demo to download Mosslight-broken.zip. Upload the ZIP, then click the clipped Play warning. Under Widths, run the finder at 640 px high and try 380 and 381 px. Under Compare, download the fixed demo and upload it as a revision. The four opening warnings should clear and both controls should remain. Open revision to play the corrected menu.
 
 Record clicks and game keys from the opening screen in Replay. Each size runs in a fresh frame. A delivered event does not establish game logic. Save your run and any reports before switching builds or restarting. Timing measures local browser callbacks, not physical device performance. Links are for visual testing. Use trusted HTML or ZIP files for analysis.

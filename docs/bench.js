@@ -1,4 +1,5 @@
-import {session,unpack,compareRows,sweep,validRun} from './tests.js?v=5';
+import {session,unpack,compareRows,sweep,validRun} from './tests.js?v=6';
+import {evidence} from './evidence.js?v=6';
 import {findings,saveReport} from './report.js';
 const $=id=>document.getElementById(id);
 function node(tag,text,cls){
@@ -19,7 +20,7 @@ function download(name,obj){
 }
 export function workbench({sizes,viewport,rows,build,resize,post,replace}){
   let active=false,panel,reading,focus=-1,started,loadTime;
-  let samples=[],checkpoints=[],actions=[],logs=[],recording,limit,job,comparison;
+  let samples=[],checkpoints=[],actions=[],logs=[],recording,limit,job,comparison,revision;
   const say=text=>{$('progress').textContent=text;$('progress').hidden=!text};
   const mark=node('div','','targetMark'),inset=node('div','','safeMark');
   function highlight(t){
@@ -133,6 +134,7 @@ export function workbench({sizes,viewport,rows,build,resize,post,replace}){
   }
   function busy(){
     $('cancelJob').hidden=!job;
+    for(const id of ['compareDemo','verifyRun','loadRevision','saveDiff','evidence'])$(id).disabled=!!job;
     for(const id of ['hunt','chooseFix','run','record','importRun'])$(id).disabled=!!job||!!recording&&id!=='record';
     $('run').disabled||=!actions.length;
     $('exportRun').disabled=!actions.length||!!recording;
@@ -168,17 +170,32 @@ export function workbench({sizes,viewport,rows,build,resize,post,replace}){
   });
   function baseline(){
     $('baseline').textContent='Original · '+build().name+(rows().length===4?'':' · Waiting for the opening scan');
-    $('reference').hidden=!/Mosslight-broken/i.test(build().name);
+    const sample=build().sample||(/^Mosslight-broken(?: \(\d+\))?\.zip$/i.test(build().name)&&rows()[0]?.targets.some(t=>t.id==='play'));
+    $('reference').hidden=!sample;
+    $('compareDemo').hidden=$('reference').hidden;
+    $('verifyRun').hidden=!actions.length&&!sample;
+    $('runHint').textContent=actions.length?'Use the same '+actions.length+' recorded inputs on each build.':sample?'Sample run · Click Play, then catch one light.':'Record or import a run in Replay to test both builds.';
   }
   $('chooseFix').onclick=()=>{
     if(rows().length!==4)return say('Wait for the original report to finish. Restart if incomplete.');
     $('revision').click();
   };
+  $('compareDemo').onclick=()=>compare(null);
   $('revision').onchange=e=>{
     const file=e.target.files[0];e.target.value='';
-    if(!file)return;
+    if(file)compare(file);
+  };
+  function compare(file){
+    if(rows().length!==4)return say('Wait for the opening scan to finish.');
     test(async signal=>{
+      $('proof').hidden=true;$('proofRows').replaceChildren();comparison=revision=null;
+      $('loadRevision').onclick=null;
       say('Opening revision…');$('diff').replaceChildren();$('loadRevision').hidden=$('saveDiff').hidden=true;
+      if(!file){
+        const request=await fetch('./Mosslight-fixed.zip',{signal});
+        if(!request.ok)throw Error('Demo unavailable. Upload a revision instead.');
+        file=new File([await request.blob()],'Mosslight-fixed.zip');
+      }
       const next=await unpack(file,signal),results=[];
       await session(next,sizes[0],signal,async({measure})=>{
         for(const [i,s] of sizes.entries()){
@@ -186,10 +203,12 @@ export function workbench({sizes,viewport,rows,build,resize,post,replace}){
           results.push(compareRows(rows()[i],await measure(s,850)));
         }
       });
-      comparison={original:build().name,revision:file.name,results};
+      revision={...next,name:file.name};
+      comparison={original:build().name,revision:file.name,checked:new Date().toISOString(),results};
+      const limited=results.some(row=>row.limited);
       const count=key=>results.reduce((sum,r)=>sum+r[key].length,0);
       const changed=count('missing')+count('added');
-      $('diff').append(node('h3',file.name),node('strong',count('cleared')+' flags cleared · '+count('introduced')+' new · '+count('remain')+' remain',count('introduced')||count('remain')||changed?'warn':'good'));
+      $('diff').append(node('h3',file.name),node('strong',limited?'Limited evidence · check game loading and controls':count('cleared')+' flags cleared · '+count('introduced')+' new · '+count('remain')+' remain',limited||count('introduced')||count('remain')||changed?'warn':'good'));
       for(const r of results){
         const group=node('details',''),title=node('summary',r.screen);
         title.append(node('span',r.before.length+' → '+r.after.length+' warnings'));
@@ -201,12 +220,52 @@ export function workbench({sizes,viewport,rows,build,resize,post,replace}){
         if(r.missing.length||r.added.length)group.open=true;
         $('diff').append(group);
       }
-      $('loadRevision').onclick=()=>replace({...next,name:file.name});
+      baseline();$('proof').hidden=false;
+      $('loadRevision').onclick=()=>replace(revision);
       $('loadRevision').hidden=$('saveDiff').hidden=false;
       say(changed?'Control list changed. Review missing or added controls before accepting.':'Showing original. Open revision to start a new test.');
     });
-  };
+  }
   $('saveDiff').onclick=()=>download('comparison.json',comparison);
+  $('evidence').onclick=()=>evidence(comparison);
+  $('verifyRun').onclick=()=>test(async signal=>{
+    const sequence=actions.length?actions.slice():[
+      {type:'click',id:'play',tag:'BUTTON',name:'Play',at:150,x:.65,y:.5},
+      {type:'click',id:'light',tag:'BUTTON',name:'Catch light',at:650,x:.5,y:.5}
+    ];
+    const run={name:actions.length?'Recorded inputs':'Sample inputs',steps:sequence.map(a=>a.name||a.code||a.tag||'Point'),rows:[]};
+    $('proofRows').replaceChildren();delete comparison.run;
+    for(const size of sizes){
+      const row={screen:size.name};
+      for(const key of ['original','revision']){
+        say(size.name+' · Running '+key+'…');
+        const {misses,end}=await session(key==='original'?build():revision,size,signal,({play})=>play(sequence));
+        row[key]={hits:sequence.length-misses.length,misses,notes:end.notes,controls:end.targets.map(t=>t.name||t.id||'Unnamed')};
+      }
+      run.rows.push(row);
+    }
+    comparison.run=run;
+    $('proofRows').append(node('h3','Before → after'));
+    for(const [index,{screen,original,revision:after}] of run.rows.entries()){
+      const details=node('details',''),title=node('summary',screen);
+      const layout=comparison.results[index];
+      const stats=node('span','','paired');
+      stats.append(node('span',layout.before.length+' → '+layout.after.length+' warnings',layout.limited||layout.missing.length||layout.after.length?'warn':'good'),
+        node('span',original.hits+' → '+after.hits+' of '+sequence.length+' inputs',after.hits<sequence.length||after.notes.length?'warn':'good'));
+      title.append(stats);
+      details.append(title);
+      for(const key of ['missing','added','cleared','introduced','remain']){
+        if(layout[key].length)details.append(node('p',key+' · '+layout[key].join(', ')));
+      }
+      for(const [label,side] of [['Before',original],['After',after]]){
+        details.append(node('p',label+' · '+(side.misses.join(' / ')||'All inputs delivered')));
+        if(side.notes.length)details.append(node('p',side.notes.join(' · ')));
+      }
+      $('proofRows').append(details);
+    }
+    say('Both builds tested. Input delivery does not confirm game logic.');
+    $('proofRows').scrollIntoView({block:'nearest'});
+  });
   function steps(){
     $('steps').textContent=(recording?'Recording · ':'')+(actions.length?actions.length+' actions · '+(actions.at(-1).at/1000).toFixed(1)+' s · '+actions.slice(-4).map(a=>a.name||a.code||a.tag||'point').join(' → '):'No actions recorded.');
     busy();
@@ -285,10 +344,11 @@ export function workbench({sizes,viewport,rows,build,resize,post,replace}){
     reading=null;focus=-1;logs=[];samples=[];actions=[];checkpoints=[];comparison=null;
     $('bench').hidden=!active;
     $('record').textContent='Record';$('safe').checked=false;$('minHit').value='40';
+    revision=null;$('proof').hidden=true;$('proofRows').replaceChildren();
     $('loadRevision').onclick=null;
     $('loadRevision').hidden=$('manualCopy').hidden=$('saveDiff').hidden=true;
     for(const id of ['runs','edges','diff','checkpoints'])$(id).replaceChildren();
     steps();open('overview');
   }
-  return {size,reset,read,event};
+  return {size,reset,read,event,baseline};
 }

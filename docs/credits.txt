@@ -14,3 +14,4 @@ vendor/fflate-LICENSE.txt
 
 Mosslight.zip contains the demo, the forest illustration, Jersey 10 and two Phosphor icons. Its font and icon licenses are included.
 Mosslight-broken.zip includes the same assets and licenses with two intentional phone layout errors for testing.
+Mosslight-fixed.zip keeps both controls and removes the two intentional CSS errors.
